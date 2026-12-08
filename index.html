@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>115電子甲｜Gemini 智慧提醒提示詞產生器</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= 入口卡片 ================= */
+    .hub-card {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+      animation: fadeIn 0.35s ease;
+    }
+
+    .class-badge {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    .hub-card h1 {
+      margin: 0 0 10px;
+      font-size: 1.75rem;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+
+    .hub-card p.subtitle {
+      margin: 0 0 26px;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      text-align: left;
+    }
+
+    @media (min-width: 600px) {
+      .choice-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .choice-btn {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      transform: translateY(-2px);
+    }
+
+    .choice-btn.featured {
+      border-color: #93c5fd;
+      background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+    }
+
+    .choice-icon {
+      font-size: 1.85rem;
+    }
+
+    .choice-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .choice-tag {
+      font-size: 0.72rem;
+      background: var(--primary);
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .choice-desc {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.48;
+    }
+
+    .back-link-row {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+
+    /* ================= 頂部切換導覽列 ================= */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topic-pill {
+      font-size: 0.78rem;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .nav-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* ================= 簡易引導模式 ================= */
+    .wizard-card {
+      max-width: 640px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.05);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .progress-wrap {
+      margin-bottom: 22px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 20%;
+      transition: width 0.3s ease;
+    }
+
+    .step-header {
+      margin-bottom: 18px;
+    }
+
+    .step-header h2 {
+      margin: 0 0 6px;
+      font-size: 1.32rem;
+      color: #0f172a;
+    }
+
+    .step-header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .wizard-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-prev {
+      padding: 11px 18px;
+      background: #f1f5f9;
+      color: var(--text);
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-prev:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-next {
+      flex: 1;
+      padding: 11px 20px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-next:hover {
+      background: var(--primary-hover);
+    }
+
+    /* ================= 鎖定公佈欄顯示框 ================= */
+    .locked-board-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      color: #0f172a;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .locked-badge {
+      font-size: 0.76rem;
+      background: #e2e8f0;
+      color: #475569;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* ================= 彈出分頁輸入框（Modal） ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 460px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 35px rgba(15, 23, 42, 0.2);
+    }
+
+    .modal-dialog h3 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+      color: #0f172a;
+    }
+
+    .modal-dialog p {
+      margin: 0 0 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* ================= 完成與注意事項卡片 ================= */
+    .notice-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 12px;
+      color: var(--warn-text);
+      font-size: 0.86rem;
+    }
+
+    .notice-box h3 {
+      margin: 0 0 8px;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #78350f;
+    }
+
+    .notice-box ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .notice-box li {
+      margin-bottom: 4px;
+    }
+
+    .notice-box li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* ================= 共用表單與進階模式 ================= */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @media (min-width: 820px) {
+      .grid {
+        grid-template-columns: 1.2fr 0.8fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 1.1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    label.field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+
+    .label-row label.field-label {
+      margin-bottom: 0;
+    }
+
+    .quick-actions button {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+      margin-left: 4px;
+      transition: all 0.15s;
+    }
+
+    .quick-actions button:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .hint {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.2s, opacity 0.2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    input[type="time"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    input[type="time"]:disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .days-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .days-input-row input[type="number"] {
+      width: 110px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .days-unit {
+      font-size: 0.92rem;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .schedule-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .subject-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fcfcfd;
+    }
+
+    @media (min-width: 520px) {
+      .subject-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .tag-check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      user-select: none;
+      background: #f8fafc;
+      transition: all 0.15s;
+    }
+
+    .tag-check input {
+      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .tag-check:has(input:checked) {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      background: #f8fafc;
+      margin-bottom: 8px;
+      transition: all 0.15s;
+    }
+
+    .radio-option:has(input:checked) {
+      background: var(--primary-light);
+      border-color: var(--primary);
+    }
+
+    .radio-option input {
+      margin-top: 4px;
+      accent-color: var(--primary);
+    }
+
+    .radio-text strong {
+      display: block;
+      font-size: 0.92rem;
+      color: #0f172a;
+    }
+
+    .radio-text span {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .output-box {
+      width: 100%;
+      flex: 1;
+      min-height: 360px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      background: #0f172a;
+      color: #f8fafc;
+      border: none;
+      border-radius: 8px;
+      padding: 14px;
+      resize: vertical;
+    }
+
+    .btn-copy {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 16px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s;
+    }
+
+    .btn-copy:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-copy.copied {
+      background: var(--success);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ==================== 階段 1：選擇欲新增的提醒項目 ==================== -->
+    <section id="topicScreen" class="hub-card">
+      <div class="class-badge">⚡ 115電子甲｜Gemini 智慧提醒提示詞產生器</div>
+      <h1>想建立哪一種 Gemini 自動提醒？</h1>
+      <p class="subtitle">
+        請先選擇你要追蹤的班級資訊來源，系統將為你打造專屬的提示詞指令：
+      </p>
+
+      <div class="choice-grid">
+        <button type="button" class="choice-btn featured" onclick="selectTopic('calendar')">
+          <span class="choice-icon">📅</span>
+          <span class="choice-title">班級日曆事項提醒 <span class="choice-tag">作業／考試</span></span>
+          <span class="choice-desc">自動掃描【115電子甲】班級日曆，提醒收作業、必帶物品、考試與段考範圍。</span>
+        </button>
+
+        <button type="button" class="choice-btn" onclick="selectTopic('board')">
+          <span class="choice-icon">📢</span>
+          <span class="choice-title">班級公佈欄更新通知 <span class="choice-tag">最新公告</span></span>
+          <span class="choice-desc">定時檢查「115電子甲班級訊息即時看板」，有新增或異動公告時主動通知你。</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 階段 2：選擇設定模式 ==================== -->
+    <section id="modeScreen" class="hub-card hidden">
+      <div class="class-badge" id="selectedTopicBadge">📅 目前選擇：班級日曆事項提醒</div>
+      <h1>請選擇你的設定方式</h1>
+      <p class="subtitle">
+        兩種模式產出的提示詞效果完全相同，可依照你的操作習慣自由挑選：
+      </p>
+
+      <div class="choice-grid">
+        <button type="button" class="choice-btn featured" onclick="enterMode('wizard')">
+          <span class="choice-icon">🪄</span>
+          <span class="choice-title">簡易引導模式 <span class="choice-tag">推薦</span></span>
+          <span class="choice-desc">透過分段式問答引導，一步步完成勾選與時間設定，介面清爽無負擔。</span>
+        </button>
+
+        <button type="button" class="choice-btn" onclick="enterMode('advanced')">
+          <span class="choice-icon">⚙️</span>
+          <span class="choice-title">進階自訂模式</span>
+          <span class="choice-desc">所有參數集中於單一畫面並即時預覽完整指令，適合習慣一次調整所有細節的使用者。</span>
+        </button>
+      </div>
+
+      <div class="back-link-row">
+        <button type="button" class="btn-ghost" onclick="goStep1()">← 重新選擇提醒項目</button>
+      </div>
+    </section>
+
+    <!-- ==================== 頂部導覽列（進入設定後顯示） ==================== -->
+    <div id="topBar" class="top-bar hidden">
+      <div class="brand-title">
+        <span>⚡ 115電子甲｜提醒產生器</span>
+        <span class="topic-pill" id="topTopicPill">📅 班級日曆提醒</span>
+      </div>
+      <div class="nav-btns">
+        <button type="button" class="btn-ghost" onclick="confirmLeaveToHome()">🏠 切換項目</button>
+        <button type="button" id="switchModeBtn" class="btn-ghost" onclick="toggleMode()">切換模式</button>
+      </div>
+    </div>
+
+    <!-- ==================== 階段 3A：簡易引導模式（日曆） ==================== -->
+    <section id="calWizardScreen" class="wizard-card hidden">
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="calStepIndicator">步驟 1 / 5</span>
+          <span id="calStepPercent">20%</span>
+        </div>
+        <div class="progress-track">
+          <div id="calProgressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Step 1: 下拉選單選擇日曆 -->
+      <div class="cal-wiz-step" data-step="1">
+        <div class="step-header">
+          <h2>👋 先選擇要讀取的日曆</h2>
+          <p>系統已預設為「【115電子甲】班級日曆」，若要追蹤其他日曆，可從選單選擇「其他」並輸入連結。</p>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="wizCalSelect">日曆來源選擇</label>
+          <select id="wizCalSelect" onchange="handleCalSelectChange(this)"></select>
+          <span class="hint" id="wizCalSelectedHint">目前綁定：【115電子甲】班級日曆</span>
+        </div>
+      </div>
+
+      <!-- Step 2: 分類、關鍵字與科目 -->
+      <div class="cal-wiz-step hidden" data-step="2">
+        <div class="step-header">
+          <h2>📌 想重點追蹤哪些分類與科目？</h2>
+          <p>已預設勾選「收作業」與「記得帶」，下方也可進一步指定想關注的科目。</p>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label class="field-label">勾選提醒分類（可複選）</label>
+            <div class="quick-actions">
+              <button type="button" onclick="setPreset('default')">預設重點</button>
+              <button type="button" onclick="setPreset('all')">全選</button>
+              <button type="button" onclick="setPreset('none')">清除</button>
+            </div>
+          </div>
+          <div class="checkbox-grid" id="wizCategoryGroup"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="wizCustomTag">還有其他想特別盯緊的關鍵字嗎？（選填）</label>
+          <input type="text" id="wizCustomTag" placeholder="例如：補考、社團、實習器材" />
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <div class="label-row">
+            <label class="field-label">選擇想關注的科目（不勾選代表全部科目都提醒）</label>
+            <div class="quick-actions">
+              <button type="button" onclick="setSubjectPreset('all')">全選</button>
+              <button type="button" onclick="setSubjectPreset('none')">全部不限</button>
+            </div>
+          </div>
+          <div class="subject-grid" id="wizSubjectGroup"></div>
+        </div>
+      </div>
+
+      <!-- Step 3: 查詢天數 -->
+      <div class="cal-wiz-step hidden" data-step="3">
+        <div class="step-header">
+          <h2>🗓️ 每次要提前幾天幫你檢查？</h2>
+          <p>選擇 Gemini 掃描日曆時要往後看幾天的行程（段考前建議可調成 7 或 14 天）。</p>
+        </div>
+        <div class="form-group">
+          <div class="label-row">
+            <label class="field-label" for="wizRangeDays">查詢天數設定</label>
+            <div class="quick-actions">
+              <button type="button" onclick="setDays(0)">今天</button>
+              <button type="button" onclick="setDays(1)">明天</button>
+              <button type="button" onclick="setDays(3)">3天</button>
+              <button type="button" onclick="setDays(7)">7天</button>
+              <button type="button" onclick="setDays(14)">14天</button>
+            </div>
+          </div>
+          <div class="days-input-row">
+            <span class="days-unit">未來</span>
+            <input type="number" id="wizRangeDays" min="0" max="365" value="3" />
+            <span class="days-unit" id="wizDaysPreview">天內（今天起算未來 3 天）</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: 排程時間 -->
+      <div class="cal-wiz-step hidden" data-step="4">
+        <div class="step-header">
+          <h2>⏰ 希望 Gemini 什麼時候提醒你？</h2>
+          <p>建議設在每天晚上整理書包前（例如 20:00），讓 Gemini 主動推播明日必帶物品與作業！</p>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="wizScheduleFreq">推播頻率與自訂時間</label>
+          <div class="schedule-row">
+            <select id="wizScheduleFreq">
+              <option value="none">不加排程（手動查詢用）</option>
+              <option value="每天" selected>每天自動提醒</option>
+              <option value="每週一至週五">每週一至週五（上學日）</option>
+              <option value="每週日至週四">每週日至週四（上學前一晚）</option>
+              <option value="每週日">每週日（一週預習）</option>
+            </select>
+            <input type="time" id="wizScheduleTimePicker" value="20:00" />
+          </div>
+          <span class="hint" id="wizScheduleHint">已設定於「每天 20:00」自動推播提醒</span>
+        </div>
+      </div>
+
+      <!-- Step 5: 完成頁面 + 注意事項 + 返回鍵 -->
+      <div class="cal-wiz-step hidden" data-step="5">
+        <div class="step-header">
+          <h2>🎉 設定完成！你的專屬日曆提醒已就緒</h2>
+          <p>請點擊下方按鈕複製提示詞，貼到 Gemini 對話框發送即可完成設定。</p>
+        </div>
+        <textarea id="wizPromptOutput" class="output-box" style="min-height: 240px;" readonly></textarea>
+        <button type="button" id="wizCopyBtn" class="btn-copy" onclick="copyPrompt('wizPromptOutput', 'wizCopyBtn')">
+          📋 一鍵複製提示詞到剪貼簿
+        </button>
+
+        <div class="notice-box">
+          <h3>⚠️ 設定完成與後續注意事項</h3>
+          <ul>
+            <li><strong>開啟擴充功能：</strong>請確認 Gemini 設定中的「Google Workspace」已開啟，且你的 Google 帳號已訂閱對應的日曆。</li>
+            <li><strong>確認排程建立：</strong>貼上發送後，若畫面出現「排程任務卡片」即代表自動提醒設定成功；時間一到就會收到推播。</li>
+            <li><strong>隨時調整設定：</strong>若想更改科目或推播時間，可隨時點擊下方「← 返回上一步」修改並重新複製。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="wizard-footer">
+        <button type="button" id="calWizPrevBtn" class="btn-prev" onclick="changeCalStep(-1)">← 返回上一步</button>
+        <button type="button" id="calWizNextBtn" class="btn-next" onclick="changeCalStep(1)">下一步 →</button>
+      </div>
+    </section>
+
+    <!-- ==================== 階段 3B：進階模式（日曆） ==================== -->
+    <section id="calAdvancedScreen" class="grid hidden">
+      <div class="card">
+        <h2>1. 自訂日曆提醒參數</h2>
+
+        <div class="form-group">
+          <label class="field-label" for="advCalSelect">日曆來源選擇</label>
+          <select id="advCalSelect" onchange="handleCalSelectChange(this)"></select>
+          <span class="hint" id="advCalSelectedHint">目前綁定：【115電子甲】班級日曆</span>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label class="field-label" for="rangeDays">查詢時間範圍（自訂天數）</label>
+            <div class="quick-actions">
+              <button type="button" onclick="setDays(0)">今天</button>
+              <button type="button" onclick="setDays(1)">明天</button>
+              <button type="button" onclick="setDays(3)">3天</button>
+              <button type="button" onclick="setDays(7)">7天</button>
+              <button type="button" onclick="setDays(14)">14天</button>
+            </div>
+          </div>
+          <div class="days-input-row">
+            <span class="days-unit">未來</span>
+            <input type="number" id="rangeDays" min="0" max="365" value="3" />
+            <span class="days-unit" id="daysPreviewText">天內（今天起算未來 3 天）</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label class="field-label">勾選要提醒的日曆分類（可複選）</label>
+            <div class="quick-actions">
+              <button type="button" onclick="setPreset('default')">預設重點</button>
+              <button type="button" onclick="setPreset('all')">全選</button>
+              <button type="button" onclick="setPreset('none')">清除</button>
+            </div>
+          </div>
+          <div class="checkbox-grid" id="advCategoryGroup"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="customTag">還有其他想特別盯緊的關鍵字嗎？（選填）</label>
+          <input type="text" id="customTag" placeholder="例如：補考、社團、實習器材" />
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label class="field-label">選擇想關注的科目（不勾選代表全部科目）</label>
+            <div class="quick-actions">
+              <button type="button" onclick="setSubjectPreset('all')">全選</button>
+              <button type="button" onclick="setSubjectPreset('none')">全部不限</button>
+            </div>
+          </div>
+          <div class="subject-grid" id="advSubjectGroup"></div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="field-label" for="scheduleFreq">自動排程推播設定（頻率與自訂時間）</label>
+          <div class="schedule-row">
+            <select id="scheduleFreq">
+              <option value="none">不加排程（手動查詢 / Gem 用）</option>
+              <option value="每天" selected>每天自動提醒</option>
+              <option value="每週一至週五">每週一至週五（上學日）</option>
+              <option value="每週日至週四">每週日至週四（上學前一晚）</option>
+              <option value="每週日">每週日（一週預習）</option>
+            </select>
+            <input type="time" id="scheduleTimePicker" value="20:00" />
+          </div>
+          <span class="hint" id="scheduleHint">已設定於「每天 20:00」自動推播提醒</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. 預覽並複製提示詞</h2>
+        <textarea id="promptOutput" class="output-box" readonly></textarea>
+        <button type="button" id="copyBtn" class="btn-copy" onclick="copyPrompt('promptOutput', 'copyBtn')">
+          📋 一鍵複製提示詞到剪貼簿
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 階段 3C：簡易引導模式（公佈欄更新） ==================== -->
+    <section id="boardWizardScreen" class="wizard-card hidden">
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="boardStepIndicator">步驟 1 / 4</span>
+          <span id="boardStepPercent">25%</span>
+        </div>
+        <div class="progress-track">
+          <div id="boardProgressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Step 1: 鎖定顯示公佈欄名稱（隱藏網址） -->
+      <div class="board-wiz-step" data-step="1">
+        <div class="step-header">
+          <h2>📄 確認監控的班級公佈欄</h2>
+          <p>本功能已為你專屬綁定班級即時看板，無需手動輸入網址即可直接設定提醒。</p>
+        </div>
+        <div class="form-group">
+          <label class="field-label">監控目標公佈欄</label>
+          <div class="locked-board-box">
+            <span>📌 115電子甲班級訊息即時看板</span>
+            <span class="locked-badge">🔒 已鎖定班級看板</span>
+          </div>
+          <span class="hint">系統已於背景自動連結「115電子甲班級訊息即時看板」，請直接點擊下一步繼續設定。</span>
+        </div>
+      </div>
+
+      <!-- Step 2: 通知觸發條件與關注關鍵字 -->
+      <div class="board-wiz-step hidden" data-step="2">
+        <div class="step-header">
+          <h2>🔔 公佈欄有更新時，希望怎麼通知你？</h2>
+          <p>你可以選擇「有變動才通知」，或是每次定時整理最新重點給你。</p>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label">通知觸發方式</label>
+          <label class="radio-option">
+            <input type="radio" name="wizBoardMode" value="only_new" checked />
+            <div class="radio-text">
+              <strong>僅在公佈欄有新增或修改時通知（推薦）</strong>
+              <span>比對近期公告內容，若沒有任何新變動則保持安靜不打擾。</span>
+            </div>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="wizBoardMode" value="always_summary" />
+            <div class="radio-text">
+              <strong>每次檢查都回報最新 3 則公告摘要</strong>
+              <span>無論是否有更新，都在指定時間幫你整理目前公佈欄最上方的重點。</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="field-label" for="wizBoardKeywords">想特別標註的公告關鍵字（選填）</label>
+          <input type="text" id="wizBoardKeywords" placeholder="例如：補考、獎學金、競賽、繳費、成績" />
+        </div>
+      </div>
+
+      <!-- Step 3: 檢查頻率與時間 -->
+      <div class="board-wiz-step hidden" data-step="3">
+        <div class="step-header">
+          <h2>⏰ 設定定時巡檢公佈欄的時間</h2>
+          <p>建議設定在每天放學後或晚上（例如 18:00 或 21:00），讓 Gemini 幫你巡邏公佈欄有沒有新消息。</p>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="wizBoardFreq">檢查頻率與自訂時間</label>
+          <div class="schedule-row">
+            <select id="wizBoardFreq">
+              <option value="每天" selected>每天定時檢查</option>
+              <option value="每週一至週五">每週一至週五（上學日）</option>
+              <option value="每週日">每週日（一週總整理）</option>
+              <option value="none">不加排程（手動查詢用）</option>
+            </select>
+            <input type="time" id="wizBoardTime" value="18:00" />
+          </div>
+          <span class="hint" id="wizBoardScheduleHint">已設定於「每天 18:00」自動檢查公佈欄更新</span>
+        </div>
+      </div>
+
+      <!-- Step 4: 完成頁面 + 注意事項 + 返回鍵 -->
+      <div class="board-wiz-step hidden" data-step="4">
+        <div class="step-header">
+          <h2>🎉 設定完成！公佈欄更新通知已就緒</h2>
+          <p>點擊下方按鈕複製提示詞，貼到 Gemini 對話框發送即可啟用自動巡檢。</p>
+        </div>
+        <textarea id="wizBoardOutput" class="output-box" style="min-height: 240px;" readonly></textarea>
+        <button type="button" id="wizBoardCopyBtn" class="btn-copy" onclick="copyPrompt('wizBoardOutput', 'wizBoardCopyBtn')">
+          📋 一鍵複製提示詞到剪貼簿
+        </button>
+
+        <div class="notice-box">
+          <h3>⚠️ 設定完成與後續注意事項</h3>
+          <ul>
+            <li><strong>文件存取權限：</strong>請確保你的 Google 帳號有權限檢視「115電子甲班級訊息即時看板」，且 Gemini 已開啟「Google Workspace」擴充功能。</li>
+            <li><strong>確認排程建立：</strong>發送後請留意 Gemini 是否顯示「已排程」任務卡片；若想增加一天檢查多次，可再建立一則不同時間的排程。</li>
+            <li><strong>需要修改條件？</strong>可隨時點擊下方「← 返回上一步」調整通知方式或檢查時間。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="wizard-footer">
+        <button type="button" id="boardWizPrevBtn" class="btn-prev" onclick="changeBoardStep(-1)">← 返回上一步</button>
+        <button type="button" id="boardWizNextBtn" class="btn-next" onclick="changeBoardStep(1)">下一步 →</button>
+      </div>
+    </section>
+
+    <!-- ==================== 階段 3D：進階模式（公佈欄更新） ==================== -->
+    <section id="boardAdvancedScreen" class="grid hidden">
+      <div class="card">
+        <h2>1. 自訂公佈欄監控參數</h2>
+
+        <div class="form-group">
+          <label class="field-label">監控目標公佈欄</label>
+          <div class="locked-board-box">
+            <span>📌 115電子甲班級訊息即時看板</span>
+            <span class="locked-badge">🔒 已鎖定班級看板</span>
+          </div>
+          <span class="hint">系統已於背景自動連結「115電子甲班級訊息即時看板」</span>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="advBoardMode">通知觸發條件</label>
+          <select id="advBoardMode">
+            <option value="only_new" selected>僅在公佈欄有新增或異動時發送通知</option>
+            <option value="always_summary">每次定時檢查都回報最新 3 則公告摘要</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="advBoardKeywords">特別關注關鍵字（選填）</label>
+          <input type="text" id="advBoardKeywords" placeholder="例如：補考、獎學金、競賽、繳費、成績" />
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="field-label" for="advBoardFreq">定時巡檢頻率與時間</label>
+          <div class="schedule-row">
+            <select id="advBoardFreq">
+              <option value="每天" selected>每天定時檢查</option>
+              <option value="每週一至週五">每週一至週五（上學日）</option>
+              <option value="每週日">每週日（一週總整理）</option>
+              <option value="none">不加排程（手動查詢用）</option>
+            </select>
+            <input type="time" id="advBoardTime" value="18:00" />
+          </div>
+          <span class="hint" id="advBoardScheduleHint">已設定於「每天 18:00」自動檢查公佈欄更新</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. 預覽並複製提示詞</h2>
+        <textarea id="advBoardOutput" class="output-box" readonly></textarea>
+        <button type="button" id="advBoardCopyBtn" class="btn-copy" onclick="copyPrompt('advBoardOutput', 'advBoardCopyBtn')">
+          📋 一鍵複製提示詞到剪貼簿
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== 彈出分頁輸入框：自訂日曆連結 Modal ==================== -->
+  <div id="customCalModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <h3 id="modalTitle">🔗 輸入自訂日曆名稱或訂閱網頁</h3>
+      <p>請貼上 Google 日曆的訂閱網址（embed 連結），或直接輸入你的日曆顯示名稱：</p>
+      <input
+        type="text"
+        id="modalCalInput"
+        placeholder="例如：https://calendar.google.com/calendar/embed?src=..."
+      />
+      <div class="modal-actions">
+        <button type="button" class="btn-prev" onclick="closeCustomCalModal(false)">取消</button>
+        <button type="button" class="btn-next" style="flex: 0 0 auto; padding: 10px 20px;" onclick="closeCustomCalModal(true)">
+          確認套用
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 預設鎖定的班級公佈欄資料（隱藏網址，僅顯示名稱）
+    const LOCKED_BOARD = {
+      title: "115電子甲班級訊息即時看板",
+      url: "https://docs.google.com/document/d/13tRXbIynGTa4F4qfNd0YDsmzGnJNppxmiQk_uNpHW7Q/edit?usp=sharing",
+      docId: "13tRXbIynGTa4F4qfNd0YDsmzGnJNppxmiQk_uNpHW7Q"
+    };
+
+    // 10 種日曆分類
+    const CATEGORIES = [
+      { value: "【收作業】", label: "📚 【收作業】" },
+      { value: "【記得帶】", label: "🎒 【記得帶】" },
+      { value: "【考試提醒】", label: "📝 【考試提醒】" },
+      { value: "【活動提醒】", label: "📢 【活動提醒】" },
+      { value: "【繳交】", label: "📥 【繳交】" },
+      { value: "【補交】", label: "⚠️ 【補交】" },
+      { value: "【補做】", label: "🔧 【補做】" },
+      { value: "【科主任提醒】", label: "🏫 【科主任提醒】" },
+      { value: "【老師提醒】", label: "🧑‍🏫 【老師提醒】" },
+      { value: "【●段考範圍】", label: "🎯 【●段考範圍】" }
+    ];
+
+    // 15 個班級科目
+    const SUBJECTS = [
+      "國文", "英文", "數學", "物理", "數位電路",
+      "基本電學", "實習 基礎電子", "實習 程式設計", "健康護理", "地理",
+      "美術", "體育", "班會", "作文", "本土語"
+    ];
+
+    // 全域共享狀態
+    const state = {
+      topic: "calendar",
+      mode: "wizard",
+      inSetupFlow: false,   // 是否正處於設定流程中（用於離開提醒）
+      hasCopied: false,     // 是否已完成複製
+      // 日曆狀態
+      calOptions: [
+        { value: "【115電子甲】班級日曆", label: "【115電子甲】班級日曆" }
+      ],
+      calValue: "【115電子甲】班級日曆",
+      rangeDays: 3,
+      selectedCategories: new Set(["【收作業】", "【記得帶】"]),
+      selectedSubjects: new Set(),
+      customTag: "",
+      scheduleFreq: "每天",
+      scheduleTime: "20:00",
+      calWizardStep: 1,
+      // 公佈欄狀態
+      boardNotifyMode: "only_new",
+      boardKeywords: "",
+      boardFreq: "每天",
+      boardTime: "18:00",
+      boardWizardStep: 1
+    };
+
+    // ================= 離開／關閉分頁防呆提醒 =================
+    window.addEventListener("beforeunload", (e) => {
+      if (state.inSetupFlow && !state.hasCopied) {
+        e.preventDefault();
+        e.returnValue = "你的提醒提示詞尚未設定完成並複製，確定要離開此頁面嗎？";
+        return e.returnValue;
+      }
+    });
+
+    function markDirty() {
+      if (state.inSetupFlow) {
+        state.hasCopied = false;
+      }
+    }
+
+    function confirmLeaveToHome() {
+      if (state.inSetupFlow && !state.hasCopied) {
+        const ok = confirm("⚠️ 你的提示詞設定尚未複製，現在切換項目將會離開目前進度，確定要離開嗎？");
+        if (!ok) return;
+      }
+      goStep1();
+    }
+
+    // ================= 日曆下拉選單與彈出輸入視窗 =================
+    function renderCalendarSelects() {
+      ["wizCalSelect", "advCalSelect"].forEach((selectId) => {
+        const sel = document.getElementById(selectId);
+        const optionsHtml = state.calOptions
+          .map((opt) => `<option value="${escapeHtml(opt.value)}">${escapeHtml(opt.label)}</option>`)
+          .join("");
+        sel.innerHTML = `${optionsHtml}<option value="__OTHER__">➕ 其他（自訂連結或日曆名稱...）</option>`;
+        sel.value = state.calValue;
+      });
+
+      const currentOpt = state.calOptions.find((o) => o.value === state.calValue);
+      const displayLabel = currentOpt ? currentOpt.label : state.calValue;
+      document.getElementById("wizCalSelectedHint").textContent = `目前綁定：${displayLabel}`;
+      document.getElementById("advCalSelectedHint").textContent = `目前綁定：${displayLabel}`;
+    }
+
+    function handleCalSelectChange(selectEl) {
+      if (selectEl.value === "__OTHER__") {
+        // 先恢復下拉選單顯示為原本的值，並打開彈出輸入視窗
+        selectEl.value = state.calValue;
+        openCustomCalModal();
+      } else {
+        state.calValue = selectEl.value;
+        markDirty();
+        syncAllUI();
+      }
+    }
+
+    function openCustomCalModal() {
+      const modal = document.getElementById("customCalModal");
+      const input = document.getElementById("modalCalInput");
+      input.value = "";
+      modal.classList.remove("hidden");
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeCustomCalModal(confirmed) {
+      const modal = document.getElementById("customCalModal");
+      const raw = document.getElementById("modalCalInput").value.trim();
+      modal.classList.add("hidden");
+
+      if (!confirmed || !raw) {
+        renderCalendarSelects();
+        return;
+      }
+
+      // 產生友善的顯示標籤
+      let friendlyLabel = raw;
+      const match = raw.match(/[?&]src=([^&]+)/);
+      if (match && match[1]) {
+        const decoded = decodeURIComponent(match[1]);
+        friendlyLabel = `自訂日曆（${decoded.slice(0, 24)}...）`;
+      } else if (raw.length > 28) {
+        friendlyLabel = `自訂日曆（${raw.slice(0, 28)}...）`;
+      } else {
+        friendlyLabel = `自訂日曆：${raw}`;
+      }
+
+      // 若尚未存在於選項中則加入
+      if (!state.calOptions.some((o) => o.value === raw)) {
+        state.calOptions.push({ value: raw, label: friendlyLabel });
+      }
+      state.calValue = raw;
+      markDirty();
+      syncAllUI();
+    }
+
+    // 支援在彈出視窗按 Enter 確認或 Esc 取消
+    document.getElementById("modalCalInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        closeCustomCalModal(true);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeCustomCalModal(false);
+      }
+    });
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ================= 畫面流程切換 =================
+    function hideAllScreens() {
+      [
+        "topicScreen",
+        "modeScreen",
+        "topBar",
+        "calWizardScreen",
+        "calAdvancedScreen",
+        "boardWizardScreen",
+        "boardAdvancedScreen"
+      ].forEach((id) => document.getElementById(id).classList.add("hidden"));
+    }
+
+    function selectTopic(topic) {
+      state.topic = topic;
+      state.inSetupFlow = false;
+      hideAllScreens();
+      document.getElementById("modeScreen").classList.remove("hidden");
+      const badge = document.getElementById("selectedTopicBadge");
+      badge.textContent =
+        topic === "calendar"
+          ? "📅 目前選擇：班級日曆事項提醒"
+          : "📢 目前選擇：班級公佈欄更新通知";
+    }
+
+    function goStep1() {
+      state.inSetupFlow = false;
+      state.hasCopied = false;
+      hideAllScreens();
+      document.getElementById("topicScreen").classList.remove("hidden");
+    }
+
+    function goStep2() {
+      selectTopic(state.topic);
+    }
+
+    function enterMode(mode) {
+      state.mode = mode;
+      state.inSetupFlow = true;
+      state.hasCopied = false;
+      hideAllScreens();
+      document.getElementById("topBar").classList.remove("hidden");
+
+      const pill = document.getElementById("topTopicPill");
+      pill.textContent = state.topic === "calendar" ? "📅 班級日曆提醒" : "📢 公佈欄更新通知";
+
+      const switchBtn = document.getElementById("switchModeBtn");
+      switchBtn.textContent = mode === "wizard" ? "⚙️ 切換至進階模式" : "🪄 切換至簡易引導模式";
+
+      if (state.topic === "calendar") {
+        if (mode === "wizard") {
+          state.calWizardStep = 1;
+          document.getElementById("calWizardScreen").classList.remove("hidden");
+          updateCalWizardUI();
+        } else {
+          document.getElementById("calAdvancedScreen").classList.remove("hidden");
+        }
+      } else {
+        if (mode === "wizard") {
+          state.boardWizardStep = 1;
+          document.getElementById("boardWizardScreen").classList.remove("hidden");
+          updateBoardWizardUI();
+        } else {
+          document.getElementById("boardAdvancedScreen").classList.remove("hidden");
+        }
+      }
+      syncAllUI();
+    }
+
+    function toggleMode() {
+      enterMode(state.mode === "wizard" ? "advanced" : "wizard");
+    }
+
+    // ================= 日曆引導步驟控制 =================
+    function changeCalStep(delta) {
+      const next = state.calWizardStep + delta;
+      if (next < 1) {
+        if (!state.hasCopied) {
+          const ok = confirm("⚠️ 確定要返回模式選擇嗎？目前的設定進度將不會保留。");
+          if (!ok) return;
+        }
+        goStep2();
+        return;
+      }
+      if (next > 5) return;
+      state.calWizardStep = next;
+      updateCalWizardUI();
+    }
+
+    function updateCalWizardUI() {
+      const step = state.calWizardStep;
+      document.querySelectorAll(".cal-wiz-step").forEach((el) => {
+        el.classList.toggle("hidden", Number(el.getAttribute("data-step")) !== step);
+      });
+      const pct = Math.round((step / 5) * 100);
+      document.getElementById("calStepIndicator").textContent = `步驟 ${step} / 5`;
+      document.getElementById("calStepPercent").textContent = `${pct}%`;
+      document.getElementById("calProgressFill").style.width = `${pct}%`;
+
+      const prevBtn = document.getElementById("calWizPrevBtn");
+      const nextBtn = document.getElementById("calWizNextBtn");
+
+      prevBtn.textContent = step === 1 ? "← 回模式選擇" : "← 返回上一步";
+      if (step === 5) {
+        nextBtn.classList.add("hidden");
+      } else {
+        nextBtn.classList.remove("hidden");
+        nextBtn.textContent = step === 4 ? "完成並生成提示詞 ✨" : "下一步 →";
+      }
+    }
+
+    // ================= 公佈欄引導步驟控制 =================
+    function changeBoardStep(delta) {
+      const next = state.boardWizardStep + delta;
+      if (next < 1) {
+        if (!state.hasCopied) {
+          const ok = confirm("⚠️ 確定要返回模式選擇嗎？目前的設定進度將不會保留。");
+          if (!ok) return;
+        }
+        goStep2();
+        return;
+      }
+      if (next > 4) return;
+      state.boardWizardStep = next;
+      updateBoardWizardUI();
+    }
+
+    function updateBoardWizardUI() {
+      const step = state.boardWizardStep;
+      document.querySelectorAll(".board-wiz-step").forEach((el) => {
+        el.classList.toggle("hidden", Number(el.getAttribute("data-step")) !== step);
+      });
+      const pct = Math.round((step / 4) * 100);
+      document.getElementById("boardStepIndicator").textContent = `步驟 ${step} / 4`;
+      document.getElementById("boardStepPercent").textContent = `${pct}%`;
+      document.getElementById("boardProgressFill").style.width = `${pct}%`;
+
+      const prevBtn = document.getElementById("boardWizPrevBtn");
+      const nextBtn = document.getElementById("boardWizNextBtn");
+
+      prevBtn.textContent = step === 1 ? "← 回模式選擇" : "← 返回上一步";
+      if (step === 4) {
+        nextBtn.classList.add("hidden");
+      } else {
+        nextBtn.classList.remove("hidden");
+        nextBtn.textContent = step === 3 ? "完成並生成提示詞 ✨" : "下一步 →";
+      }
+    }
+
+    // ================= 動態渲染核取方塊 =================
+    function renderCheckboxes() {
+      ["wizCategoryGroup", "advCategoryGroup"].forEach((id) => {
+        const container = document.getElementById(id);
+        container.innerHTML = CATEGORIES.map(
+          (cat) =>
+            `<label class="tag-check"><input type="checkbox" data-cat="${cat.value}" /> ${cat.label}</label>`
+        ).join("");
+        container.querySelectorAll("input").forEach((cb) => {
+          cb.addEventListener("change", (e) => {
+            const val = e.target.getAttribute("data-cat");
+            if (e.target.checked) state.selectedCategories.add(val);
+            else state.selectedCategories.delete(val);
+            markDirty();
+            syncAllUI();
+          });
+        });
+      });
+
+      ["wizSubjectGroup", "advSubjectGroup"].forEach((id) => {
+        const container = document.getElementById(id);
+        container.innerHTML = SUBJECTS.map(
+          (subj) =>
+            `<label class="tag-check"><input type="checkbox" data-subj="${subj}" /> ${subj}</label>`
+        ).join("");
+        container.querySelectorAll("input").forEach((cb) => {
+          cb.addEventListener("change", (e) => {
+            const val = e.target.getAttribute("data-subj");
+            if (e.target.checked) state.selectedSubjects.add(val);
+            else state.selectedSubjects.delete(val);
+            markDirty();
+            syncAllUI();
+          });
+        });
+      });
+    }
+
+    function setDays(days) {
+      state.rangeDays = days;
+      markDirty();
+      syncAllUI();
+    }
+
+    function setPreset(mode) {
+      state.selectedCategories.clear();
+      if (mode === "all") {
+        CATEGORIES.forEach((c) => state.selectedCategories.add(c.value));
+      } else if (mode === "default") {
+        state.selectedCategories.add("【收作業】");
+        state.selectedCategories.add("【記得帶】");
+      }
+      markDirty();
+      syncAllUI();
+    }
+
+    function setSubjectPreset(mode) {
+      state.selectedSubjects.clear();
+      if (mode === "all") {
+        SUBJECTS.forEach((s) => state.selectedSubjects.add(s));
+      }
+      markDirty();
+      syncAllUI();
+    }
+
+    function parseCalendarTarget(rawInput) {
+      const val = rawInput.trim();
+      if (!val) return "所有已訂閱的日曆";
+      const match = val.match(/[?&]src=([^&]+)/);
+      if (match && match[1]) {
+        return `訂閱日曆（ID：${decodeURIComponent(match[1])}）`;
+      }
+      return `「${val}」`;
+    }
+
+    function formatTimeRange(rawDays) {
+      const days = Math.max(0, parseInt(rawDays, 10) || 0);
+      let desc = "";
+      let promptStr = "";
+      if (days === 0) {
+        desc = "天（僅限今天）";
+        promptStr = "今天";
+      } else if (days === 1) {
+        desc = "天（明天）";
+        promptStr = "明天（未來 1 天）";
+      } else {
+        desc = `天內（今天起算未來 ${days} 天）`;
+        promptStr = `未來 ${days} 天`;
+      }
+      document.getElementById("daysPreviewText").textContent = desc;
+      document.getElementById("wizDaysPreview").textContent = desc;
+      return promptStr;
+    }
+
+    // ================= 同步全部畫面與生成提示詞 =================
+    function syncAllUI() {
+      renderCalendarSelects();
+
+      document.getElementById("rangeDays").value = state.rangeDays;
+      document.getElementById("wizRangeDays").value = state.rangeDays;
+      document.getElementById("customTag").value = state.customTag;
+      document.getElementById("wizCustomTag").value = state.customTag;
+      document.getElementById("scheduleFreq").value = state.scheduleFreq;
+      document.getElementById("wizScheduleFreq").value = state.scheduleFreq;
+      document.getElementById("scheduleTimePicker").value = state.scheduleTime;
+      document.getElementById("wizScheduleTimePicker").value = state.scheduleTime;
+
+      document.querySelectorAll("input[data-cat]").forEach((cb) => {
+        cb.checked = state.selectedCategories.has(cb.getAttribute("data-cat"));
+      });
+      document.querySelectorAll("input[data-subj]").forEach((cb) => {
+        cb.checked = state.selectedSubjects.has(cb.getAttribute("data-subj"));
+      });
+
+      const isCalNone = state.scheduleFreq === "none";
+      document.getElementById("scheduleTimePicker").disabled = isCalNone;
+      document.getElementById("wizScheduleTimePicker").disabled = isCalNone;
+      const calHintMsg = isCalNone
+        ? "目前為手動查詢模式（不產生自動排程指令）"
+        : `已設定於「${state.scheduleFreq} ${state.scheduleTime}」自動推播提醒`;
+      document.getElementById("scheduleHint").textContent = calHintMsg;
+      document.getElementById("wizScheduleHint").textContent = calHintMsg;
+
+      // 生成日曆提示詞
+      const targetCalendar = parseCalendarTarget(state.calValue);
+      const timeRange = formatTimeRange(state.rangeDays);
+      const selectedCats = CATEGORIES.filter((c) => state.selectedCategories.has(c.value)).map((c) => c.value);
+      if (state.customTag.trim()) selectedCats.push(state.customTag.trim());
+      const categoryText = selectedCats.length > 0 ? selectedCats.join("、") : "所有分類事項";
+
+      const selectedSubjs = SUBJECTS.filter((s) => state.selectedSubjects.has(s));
+      const hasSpecificSubjects = selectedSubjs.length > 0 && selectedSubjs.length < SUBJECTS.length;
+      const subjectScopeText = hasSpecificSubjects
+        ? `，並僅篩選與以下科目／項目相關的事項：**${selectedSubjs.join("、")}**`
+        : "";
+
+      let extraRules = "";
+      if (hasSpecificSubjects) {
+        extraRules += `\n   - 📚 **指定關注科目**：請只保留科目名稱或內容屬於「${selectedSubjs.join("、")}」的事項，其餘科目請略過。`;
+      }
+      if (selectedCats.includes("【記得帶】")) {
+        extraRules += "\n   - 🎒 **【記得帶】智慧提取**：除了標題含 `【記得帶】` 的事件外，請一併從所有事項的「說明」欄位中，自動抓出需要攜帶的物品（如講義、考卷、單字書、學生證、制服或實習器材）。";
+      }
+      if (selectedCats.includes("【●段考範圍】")) {
+        extraRules += "\n   - 🎯 **【●段考範圍】模糊比對**：標題中的 `●` 代表第幾次段考（例如 `【一段考範圍】`、`【二段考範圍】`、`【三段考範圍】`），請一併納入整理。";
+      }
+
+      const calSchedulePrefix = !isCalNone
+        ? `請幫我建立一個排程任務，在「${state.scheduleFreq} ${state.scheduleTime}」自動執行以下指令：\n\n`
+        : "";
+
+      const calPrompt = `${calSchedulePrefix}# 角色與任務
+你是我的專屬行程與課業檢查助理。請連結我的 Google 日曆，查詢 ${targetCalendar} 在「${timeRange}」內的所有事項，重點篩選出以下分類：${categoryText}${subjectScopeText}。
+
+# 整理與提醒規則
+1. **分類彙整**：請依序分成以下區塊呈現（若該分類無事項請標註「無」），並按「截止／使用日期」由近到遠排序：
+   - 目標分類：${categoryText}${extraRules}
+2. **資訊格式**：每筆項目務必列出「日期（星期）」、「科目／活動名稱」、「具體內容／攜帶物品」與「地點」。
+3. **全天事件日期換算**：Google 日曆全天事件的結束日（end date）為排他性，實際截止或上課日為 end date 的前一天，請直接幫我換算成正確的實際日期。
+4. **行動總結**：在最後用 1–2 句話條列「最優先要處理的事項或出門前書包必放清單」。`;
+
+      document.getElementById("promptOutput").value = calPrompt;
+      document.getElementById("wizPromptOutput").value = calPrompt;
+
+      // 2. 同步公佈欄表單（鎖定為 115電子甲班級訊息即時看板）
+      document.getElementById("wizBoardKeywords").value = state.boardKeywords;
+      document.getElementById("advBoardKeywords").value = state.boardKeywords;
+      document.getElementById("wizBoardFreq").value = state.boardFreq;
+      document.getElementById("advBoardFreq").value = state.boardFreq;
+      document.getElementById("wizBoardTime").value = state.boardTime;
+      document.getElementById("advBoardTime").value = state.boardTime;
+      document.getElementById("advBoardMode").value = state.boardNotifyMode;
+
+      document.querySelectorAll('input[name="wizBoardMode"]').forEach((r) => {
+        r.checked = r.value === state.boardNotifyMode;
+      });
+
+      const isBoardNone = state.boardFreq === "none";
+      document.getElementById("wizBoardTime").disabled = isBoardNone;
+      document.getElementById("advBoardTime").disabled = isBoardNone;
+      const boardHintMsg = isBoardNone
+        ? "目前為手動查詢模式（不產生自動排程指令）"
+        : `已設定於「${state.boardFreq} ${state.boardTime}」自動檢查公佈欄更新`;
+      document.getElementById("wizBoardScheduleHint").textContent = boardHintMsg;
+      document.getElementById("advBoardScheduleHint").textContent = boardHintMsg;
+
+      const boardSchedulePrefix = !isBoardNone
+        ? `請幫我建立一個排程任務，在「${state.boardFreq} ${state.boardTime}」自動執行以下指令：\n\n`
+        : "";
+
+      const triggerRule =
+        state.boardNotifyMode === "only_new"
+          ? "請比對該公佈欄文件的最新內容與近期紀錄：**僅在發現有新增公告、日期異動或內容修改時**才整理通知我；若內容完全沒有變動，請勿發送多餘提醒（或僅簡短回覆無更新）。"
+          : "每次執行時，請直接為我摘要目前公佈欄最上方或最新的 3 則公告重點。";
+
+      const keywordRule = state.boardKeywords.trim()
+        ? `\n3. **重點關鍵字高亮**：若公告內容包含「${state.boardKeywords.trim()}」，請在該則公告標題前方加上 \`🔥 重點關注\` 標記。`
+        : "";
+
+      const boardPrompt = `${boardSchedulePrefix}# 角色與任務
+你是我的專屬班級公佈欄巡檢助理。請透過 Google 雲端硬碟讀取「${LOCKED_BOARD.title}」（文件網址：${LOCKED_BOARD.url} ，文件 ID：${LOCKED_BOARD.docId}）的最新內容，並檢查是否有新的班級公告或重要通知。
+
+# 檢查與通知規則
+1. **觸發條件**：${triggerRule}
+2. **摘要格式**：若有需要通知的公告，請依條列方式呈現，每則需包含「公告日期（若有）」、「公告主旨」、「重要時間／截止日」與「需配合事項」。${keywordRule}
+4. **行動提醒**：在最後用 1 句話總結我接下來需要配合處理的事項。`;
+
+      document.getElementById("wizBoardOutput").value = boardPrompt;
+      document.getElementById("advBoardOutput").value = boardPrompt;
+    }
+
+    function bindSyncInput(ids, stateKey, isNumber = false) {
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        ["input", "change"].forEach((evt) => {
+          el.addEventListener(evt, (e) => {
+            state[stateKey] = isNumber
+              ? Math.max(0, parseInt(e.target.value, 10) || 0)
+              : e.target.value;
+            markDirty();
+            syncAllUI();
+          });
+        });
+      });
+    }
+
+    async function copyPrompt(textareaId, btnId) {
+      const textarea = document.getElementById(textareaId);
+      const btn = document.getElementById(btnId);
+      try {
+        await navigator.clipboard.writeText(textarea.value);
+      } catch (err) {
+        textarea.select();
+        document.execCommand("copy");
+      }
+      // 標記已完成複製，解除離開頁面警告
+      state.hasCopied = true;
+      btn.textContent = "✅ 已成功複製到剪貼簿！";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "📋 一鍵複製提示詞到剪貼簿";
+        btn.classList.remove("copied");
+      }, 2000);
+    }
+
+    // 初始化綁定
+    renderCheckboxes();
+    bindSyncInput(["rangeDays", "wizRangeDays"], "rangeDays", true);
+    bindSyncInput(["customTag", "wizCustomTag"], "customTag");
+    bindSyncInput(["scheduleFreq", "wizScheduleFreq"], "scheduleFreq");
+    bindSyncInput(["scheduleTimePicker", "wizScheduleTimePicker"], "scheduleTime");
+
+    bindSyncInput(["wizBoardKeywords", "advBoardKeywords"], "boardKeywords");
+    bindSyncInput(["wizBoardFreq", "advBoardFreq"], "boardFreq");
+    bindSyncInput(["wizBoardTime", "advBoardTime"], "boardTime");
+    bindSyncInput(["advBoardMode"], "boardNotifyMode");
+
+    document.querySelectorAll('input[name="wizBoardMode"]').forEach((radio) => {
+      radio.addEventListener("change", (e) => {
+        if (e.target.checked) {
+          state.boardNotifyMode = e.target.value;
+          markDirty();
+          syncAllUI();
+        }
+      });
+    });
+
+    syncAllUI();
+  </script>
+</body>
+</html>
