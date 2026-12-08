@@ -7,15 +7,13 @@ import requests
 from datetime import datetime, timedelta, timezone
 from flask import Flask, render_template, request, jsonify, Response
 from pywebpush import webpush, WebPushException
-from py_vapid import Vapid01
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import serialization
 from apscheduler.schedulers.background import BackgroundScheduler
 from icalendar import Calendar
 
 app = Flask(__name__)
 
-# 從 Render 環境變數讀取你的 Google 文件 ID 與日曆 iCal 網址
-# 例如文件網址是 https://docs.google.com/document/d/1AbCdEfGh.../edit，ID 就是 1AbCdEfGh...
 GOOGLE_DOC_ID = os.environ.get("GOOGLE_DOC_ID", "").strip()
 GOOGLE_CAL_ICS_URL = os.environ.get("GOOGLE_CAL_ICS_URL", "").strip()
 
@@ -26,14 +24,18 @@ def get_vapid_keys():
     if os.path.exists(VAPID_FILE):
         with open(VAPID_FILE, "r") as f:
             return json.load(f)
-    vapid = Vapid01()
-    vapid.generate_keys()
-    raw_pub = vapid.public_key.public_bytes(
+    private_key = ec.generate_private_key(ec.SECP256R1())
+    public_key = private_key.public_key()
+    raw_pub = public_key.public_bytes(
         serialization.Encoding.X962,
         serialization.PublicFormat.UncompressedPoint
     )
     pub_b64 = base64.urlsafe_b64encode(raw_pub).rstrip(b"=").decode("utf-8")
-    priv_pem = vapid.private_pem().decode("utf-8")
+    priv_pem = private_key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption()
+    ).decode("utf-8")
     keys = {"public_key": pub_b64, "private_pem": priv_pem}
     with open(VAPID_FILE, "w") as f:
         json.dump(keys, f)
@@ -42,12 +44,11 @@ def get_vapid_keys():
 vapid_keys = get_vapid_keys()
 subscriptions = []
 
-# 狀態追蹤：Google 文件 5 分鐘防抖（Debounce）機制
 doc_state = {
-    "last_notified_hash": None,   # 上次已發送推播的內容指紋
-    "pending_hash": None,         # 目前偵測到變動、正在等待 5 分鐘冷卻的內容指紋
-    "pending_text": "",           # 等待推播的最新文字
-    "last_modified_ts": None,     # 最後一次偵測到內容變動的時間戳記
+    "last_notified_hash": None,
+    "pending_hash": None,
+    "pending_text": "",
+    "last_modified_ts": None,
     "current_display": "尚未設定 GOOGLE_DOC_ID 或正在讀取班級即時看板...",
     "last_updated_str": "同步中"
 }
@@ -71,7 +72,6 @@ def send_push_to_all(title, body):
         if dead in subscriptions:
             subscriptions.remove(dead)
 
-# 每 1 分鐘檢查一次 Google 文件是否更動，並判斷是否已超過 5 分鐘未再編輯
 def check_google_doc_job():
     if not GOOGLE_DOC_ID:
         return
@@ -85,22 +85,18 @@ def check_google_doc_job():
         now_ts = time.time()
         now_str = datetime.now(TW_TZ).strftime("%m/%d %H:%M")
 
-        # 第一次啟動時建立基準指紋，不重複推播舊內容
         if doc_state["last_notified_hash"] is None:
             doc_state["last_notified_hash"] = content_hash
             doc_state["current_display"] = text[:600]
             doc_state["last_updated_str"] = now_str
             return
 
-        # 偵測到內容與上次已通知版本不同
         if content_hash != doc_state["last_notified_hash"]:
             if content_hash != doc_state["pending_hash"]:
-                # 內容仍在持續編輯中 -> 重置 5 分鐘計時器
                 doc_state["pending_hash"] = content_hash
                 doc_state["pending_text"] = text
                 doc_state["last_modified_ts"] = now_ts
             else:
-                # 內容沒有再變動 -> 檢查是否已連續超過 5 分鐘（300 秒）未編輯
                 if doc_state["last_modified_ts"] and (now_ts - doc_state["last_modified_ts"] >= 300):
                     doc_state["last_notified_hash"] = content_hash
                     doc_state["current_display"] = text[:600]
@@ -111,13 +107,11 @@ def check_google_doc_job():
                     preview = text.splitlines()[0][:40] if text else "班級看板已更新"
                     send_push_to_all("📢 115電子甲 即時看板更新", f"最新內容：{preview}...")
         else:
-            # 若編輯後改回原樣，取消待發送狀態
             doc_state["pending_hash"] = None
             doc_state["last_modified_ts"] = None
     except Exception:
         pass
 
-# 每 15 分鐘同步一次班級 Google 日曆（.ics）
 def sync_google_calendar_job():
     if not GOOGLE_CAL_ICS_URL:
         return
@@ -146,7 +140,6 @@ def sync_google_calendar_job():
     except Exception:
         pass
 
-# 啟動背景排程器
 scheduler = BackgroundScheduler(timezone="Asia/Taipei")
 scheduler.add_job(check_google_doc_job, "interval", minutes=1, id="doc_watcher")
 scheduler.add_job(sync_google_calendar_job, "interval", minutes=15, id="cal_syncer")
