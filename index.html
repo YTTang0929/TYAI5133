@@ -180,16 +180,6 @@
       font-size: 13px;
       color: var(--muted);
     }
-    .btn-read-all {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: 8px;
-      color: var(--primary);
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-      padding: 5px 10px;
-    }
     .card {
       position: relative;
       background: var(--card);
@@ -198,7 +188,6 @@
       margin-bottom: 12px;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
       border: 1px solid var(--border);
-      cursor: pointer;
     }
     .card.unread { border-left: 4px solid var(--red); background: #fffafa; }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -233,6 +222,60 @@
     }
     .card-body a { color: var(--primary); text-decoration: underline; }
     .card-footer { margin-top: 8px; font-size: 12px; color: var(--red); font-weight: 600; }
+
+    /* 每日分組日曆樣式 */
+    .day-group {
+      background: var(--card);
+      border-radius: 14px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+    .day-header {
+      background: #f8fafc;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--dark);
+    }
+    .day-header.tomorrow { background: #eff6ff; color: var(--primary); }
+    .day-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .day-header.tomorrow .day-badge { background: var(--primary); color: #fff; }
+    .day-events { padding: 8px 16px; }
+    .day-event-item {
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .day-event-item:last-child { border-bottom: none; }
+    .ev-top { display: flex; align-items: center; gap: 8px; }
+    .ev-time {
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0e7ff;
+      color: #1d4ed8;
+      padding: 2px 7px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .ev-title { font-size: 15px; font-weight: 600; color: var(--dark); }
+    .ev-loc { font-size: 12px; color: var(--muted); padding-left: 2px; }
+    .day-empty { padding: 14px 16px; font-size: 13px; color: #94a3b8; }
+
     .link-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
     @media (min-width: 480px) {
       .link-grid { grid-template-columns: 1fr 1fr; }
@@ -292,7 +335,7 @@
     </button>
     <button class="nav-item" id="nav-calendar" onclick="selectPage('calendar')">
       <span class="nav-label">📅 近期日曆</span>
-      <span class="badge-count" id="calBadge" style="display:none">0</span>
+      <span class="badge-count" id="calBadge" style="display:none">7天</span>
     </button>
     <button class="nav-item" id="nav-links" onclick="selectPage('links')">
       <span class="nav-label">🔗 快捷整合</span>
@@ -324,15 +367,14 @@
   <div id="view-board">
     <div class="toolbar">
       <span id="boardCount">載入公告中...</span>
-      <button class="btn-read-all" id="btnReadAll" onclick="markAllRead()">✓ 全部標示已讀</button>
     </div>
     <div id="boardList"></div>
   </div>
 
-  <!-- 分頁二：近期日曆 -->
+  <!-- 分頁二：近期日曆（明天起未來 7 天） -->
   <div id="view-calendar" style="display:none">
     <div class="toolbar">
-      <span id="calCount">載入行程中...</span>
+      <span id="calRangeLabel">未來 7 天班級日程</span>
     </div>
     <div id="calendarList"></div>
   </div>
@@ -358,7 +400,8 @@
   const API_URL = "https://script.google.com/macros/s/AKfycbzU0YP4vja3LRMBBGiZpafa0QxnhMo-sT-LBRqTjZzxSYOzM15Xeoh0APuEKoYerRz_hg/exec";
 
   let appData = { board: [], calendar: [], docUrl: "" };
-  const STORAGE_KEY = "115ee_read_hashes_v2";
+  let currentPage = "board";
+  const STORAGE_KEY = "115ee_read_hashes_v3";
 
   const PAGE_TITLES = {
     board: "📌 即時公告",
@@ -372,12 +415,18 @@
   }
 
   function selectPage(page) {
+    currentPage = page;
     ["board", "calendar", "links"].forEach(p => {
       document.getElementById(`view-${p}`).style.display = p === page ? "block" : "none";
       document.getElementById(`nav-${p}`).classList.toggle("active", p === page);
     });
     document.getElementById("pageHeaderTitle").textContent = PAGE_TITLES[page];
     toggleDrawer(false);
+
+    // 切換到「即時公告」時，自動將畫面上的新公告標記為已讀並消除小紅點
+    if (page === "board" && appData.board && appData.board.length > 0) {
+      setTimeout(() => autoMarkBoardAsRead(), 1200);
+    }
   }
 
   function getItemHash(item) {
@@ -405,18 +454,15 @@
   function updateAppBadge(count) {
     const badge = document.getElementById("unreadBadge");
     const menuDot = document.getElementById("menuAlertDot");
-    const btnReadAll = document.getElementById("btnReadAll");
 
     if (count > 0) {
       badge.textContent = count;
       badge.style.display = "inline-block";
       menuDot.style.display = "block";
-      btnReadAll.style.display = "inline-block";
     } else {
       badge.textContent = "";
       badge.style.display = "none";
       menuDot.style.display = "none";
-      btnReadAll.style.display = "none";
     }
 
     if ("setAppBadge" in navigator) {
@@ -431,9 +477,31 @@
     }
   }
 
+  function autoMarkBoardAsRead() {
+    if (!appData.board || appData.board.length === 0) return;
+    const set = getReadSet();
+    let changed = false;
+    appData.board.forEach(item => {
+      const h = getItemHash(item);
+      if (!set.has(h)) {
+        set.add(h);
+        changed = true;
+      }
+    });
+    if (changed) {
+      saveReadSet(set);
+      updateAppBadge(0);
+      document.querySelectorAll(".card.unread").forEach(el => el.classList.remove("unread"));
+      document.querySelectorAll(".new-pill").forEach(el => {
+        el.outerHTML = '<span style="font-size:12px;color:#94a3b8">已讀</span>';
+      });
+      document.getElementById("boardCount").textContent = `共 ${appData.board.length} 則公告`;
+    }
+  }
+
   function linkify(text) {
     const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    return escaped.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener" onclick="event.stopPropagation()">$1</a>');
+    return escaped.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
   }
 
   function renderBoard() {
@@ -453,10 +521,10 @@
       const isUnread = !readSet.has(hash);
       if (isUnread) unreadCount++;
       return `
-        <div class="card ${isUnread ? "unread" : ""}" onclick="markOneRead('${hash}')">
+        <div class="card ${isUnread ? "unread" : ""}">
           <div class="card-header">
             <span class="tag tag-${item.category}">${item.category}</span>
-            ${isUnread ? '<span class="new-pill">NEW 未讀</span>' : '<span style="font-size:12px;color:#94a3b8">已讀</span>'}
+            ${isUnread ? '<span class="new-pill">NEW</span>' : '<span style="font-size:12px;color:#94a3b8">已讀</span>'}
           </div>
           <div class="card-body">${linkify(item.content)}</div>
           ${item.deadline ? `<div class="card-footer">⏰ 期限：${item.deadline}</div>` : ""}
@@ -465,56 +533,76 @@
     }).join("");
 
     document.getElementById("boardCount").textContent = unreadCount > 0
-      ? `共 ${appData.board.length} 則公告（${unreadCount} 則未讀）`
-      : `共 ${appData.board.length} 則公告（已全部閱讀）`;
+      ? `共 ${appData.board.length} 則公告（${unreadCount} 則新公告）`
+      : `共 ${appData.board.length} 則公告`;
     updateAppBadge(unreadCount);
+
+    // 若使用者目前正停留在「即時公告」畫面，短暫提示後自動消掉紅點
+    if (currentPage === "board" && unreadCount > 0) {
+      setTimeout(() => autoMarkBoardAsRead(), 1500);
+    }
   }
 
   function renderCalendar() {
     const calEl = document.getElementById("calendarList");
     const calBadge = document.getElementById("calBadge");
-    const calCountEl = document.getElementById("calCount");
+    const calRangeLabel = document.getElementById("calRangeLabel");
+    const events = appData.calendar || [];
 
-    // 直接顯示後端篩選出的進行中與未來行程（包含跨多天活動）
-    const validEvents = appData.calendar || [];
+    const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
+    const now = new Date();
+    const baseToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
 
-    if (validEvents.length === 0) {
-      calEl.innerHTML = '<div class="empty">近期暫無排定日曆行程 📅</div>';
-      calBadge.style.display = "none";
-      calCountEl.textContent = "共 0 項近期行程";
-      return;
+    // 產生明天起算（offset 1 ~ 7）連續 7 天的日程清單
+    const daysList = [];
+    for (let offset = 1; offset <= 7; offset++) {
+      const dayStart = new Date(baseToday.getTime() + offset * 24 * 60 * 60 * 1000);
+      const dayEnd = new Date(baseToday.getTime() + (offset + 1) * 24 * 60 * 60 * 1000);
+      const mm = String(dayStart.getMonth() + 1).padStart(2, "0");
+      const dd = String(dayStart.getDate()).padStart(2, "0");
+      const wk = weekNames[dayStart.getDay()];
+
+      // 找出所有涵蓋到這一天的活動（包含單日與跨多天活動）
+      const dayEvents = events.filter(ev => {
+        if (!ev.startTs || !ev.endTs) return false;
+        return ev.startTs < dayEnd.getTime() && ev.endTs > dayStart.getTime();
+      });
+
+      daysList.push({
+        offset,
+        dateLabel: `${mm}/${dd} (${wk})`,
+        isTomorrow: offset === 1,
+        events: dayEvents
+      });
     }
 
-    calBadge.textContent = validEvents.length;
+    const firstDay = daysList[0].dateLabel.split(" ")[0];
+    const lastDay = daysList[6].dateLabel.split(" ")[0];
+    calRangeLabel.textContent = `明天起未來 7 天日程（${firstDay} ～ ${lastDay}）`;
+    calBadge.textContent = "7天";
     calBadge.style.display = "inline-block";
-    calCountEl.textContent = `近期共有 ${validEvents.length} 項排定事項`;
 
-    calEl.innerHTML = validEvents.map(ev => `
-      <div class="card" style="cursor:default">
-        <div class="card-header">
-          <span class="tag">${ev.time}</span>
+    calEl.innerHTML = daysList.map(day => `
+      <div class="day-group">
+        <div class="day-header ${day.isTomorrow ? "tomorrow" : ""}">
+          <span>📅 ${day.dateLabel}${day.isTomorrow ? " ・ 明天" : ""}</span>
+          <span class="day-badge">${day.events.length} 項</span>
         </div>
-        <div class="card-body">${ev.title}</div>
-        ${ev.location ? `<div class="card-footer" style="color:#64748b">📍 地點：${ev.location}</div>` : ""}
+        ${day.events.length > 0 ? `
+          <div class="day-events">
+            ${day.events.map(ev => `
+              <div class="day-event-item">
+                <div class="ev-top">
+                  <span class="ev-time">${ev.timeLabel || "全天"}</span>
+                  <span class="ev-title">${ev.title}</span>
+                </div>
+                ${ev.location ? `<div class="ev-loc">📍 ${ev.location}</div>` : ""}
+              </div>
+            `).join("")}
+          </div>
+        ` : `<div class="day-empty">當日無排定班級事項</div>`}
       </div>
     `).join("");
-  }
-
-  function markOneRead(hash) {
-    const set = getReadSet();
-    if (!set.has(hash)) {
-      set.add(hash);
-      saveReadSet(set);
-      renderBoard();
-    }
-  }
-
-  function markAllRead() {
-    const set = getReadSet();
-    appData.board.forEach(item => set.add(getItemHash(item)));
-    saveReadSet(set);
-    renderBoard();
-    showToast("已將全部公告標示為已讀 ✓");
   }
 
   async function loadData(manual = false) {
