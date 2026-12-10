@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#1e293b" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="115電子甲" />
@@ -263,9 +263,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  // ▼▼▼ 請將下方引號內的網址換成你的 Apps Script (/exec) 網址 ▼▼▼
-  const API_URL = "請在這裡貼上你的_APPS_SCRIPT_EXEC_網址";
-  // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+  const API_URL = "https://script.google.com/macros/s/AKfycbzU0YP4vja3LRMBBGiZpafa0QxnhMo-sT-LBRqTjZzxSYOzM15Xeoh0APuEKoYerRz_hg/exec";
 
   let appData = { board: [], calendar: [], docUrl: "" };
   const STORAGE_KEY = "115ee_read_hashes_v1";
@@ -372,10 +370,6 @@
   }
 
   async function loadData(manual = false) {
-    if (API_URL.includes("請在這裡貼上")) {
-      document.getElementById("updatedTime").textContent = "尚未設定 API_URL";
-      return;
-    }
     document.getElementById("updatedTime").textContent = "更新同步中...";
     try {
       const res = await fetch(API_URL);
