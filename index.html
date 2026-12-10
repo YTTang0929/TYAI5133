@@ -25,64 +25,166 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--dark);
-      padding-bottom: 88px;
+      padding-bottom: 32px;
     }
     header {
       background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
       color: #fff;
-      padding: calc(env(safe-area-inset-top, 16px) + 16px) 18px 18px;
+      padding: calc(env(safe-area-inset-top, 14px) + 14px) 16px 14px;
       position: sticky;
       top: 0;
       z-index: 20;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
     }
-    .header-top { display: flex; justify-content: space-between; align-items: center; }
-    .title-wrap h1 { margin: 0; font-size: 20px; letter-spacing: 0.5px; }
-    .updated-time { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .btn-menu {
+      position: relative;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .menu-alert-dot {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 10px;
+      height: 10px;
+      background: var(--red);
+      border: 2px solid #0f172a;
+      border-radius: 50%;
+      display: none;
+    }
+    .title-wrap h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; }
+    .updated-time { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
     .btn-refresh {
       background: rgba(255,255,255,0.16);
       border: 1px solid rgba(255,255,255,0.25);
       color: #fff;
       padding: 7px 12px;
       border-radius: 999px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      padding: 12px 16px 4px;
-      overflow-x: auto;
-    }
-    .tab-btn {
-      position: relative;
-      background: #fff;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 600;
+      font-size: 12px;
       white-space: nowrap;
       cursor: pointer;
     }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* 左側摺疊選單與遮罩 */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 40;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 270px;
+      max-width: 80vw;
+      background: #ffffff;
+      box-shadow: 4px 0 24px rgba(15, 23, 42, 0.18);
+      transform: translateX(-100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .side-drawer.open { transform: translateX(0); }
+    .drawer-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 22px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .drawer-header h2 { margin: 0; font-size: 17px; }
+    .drawer-header p { margin: 4px 0 0; font-size: 12px; color: #cbd5e1; }
+    .btn-close-drawer {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .drawer-nav { padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--dark);
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .nav-item:hover { background: #f1f5f9; }
+    .nav-item.active { background: #eff6ff; color: var(--primary); }
+    .nav-label { display: flex; align-items: center; gap: 10px; }
     .badge-dot {
       display: inline-block;
       background: var(--red);
       color: #fff;
       font-size: 11px;
       font-weight: 700;
-      padding: 1px 6px;
+      padding: 2px 7px;
       border-radius: 999px;
-      margin-left: 5px;
     }
-    .container { padding: 12px 16px; max-width: 680px; margin: 0 auto; }
+    .badge-count {
+      display: inline-block;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .drawer-footer {
+      padding: 14px 18px calc(env(safe-area-inset-bottom, 14px) + 10px);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* 主內容區 */
+    .container { padding: 16px; max-width: 680px; margin: 0 auto; }
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
     .toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       font-size: 13px;
       color: var(--muted);
     }
@@ -103,7 +205,6 @@
       margin-bottom: 12px;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
       border: 1px solid var(--border);
-      transition: transform 0.12s ease;
     }
     .card.unread { border-left: 4px solid var(--red); background: #fffafa; }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -138,50 +239,28 @@
     }
     .card-body a { color: var(--primary); text-decoration: underline; }
     .card-footer { margin-top: 8px; font-size: 12px; color: var(--red); font-weight: 600; }
-    .link-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .link-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 480px) {
+      .link-grid { grid-template-columns: 1fr 1fr; }
+    }
     .link-card {
       background: #fff;
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 15px;
       text-decoration: none;
       color: var(--dark);
       font-weight: 600;
-      font-size: 14px;
+      font-size: 15px;
       display: flex;
       flex-direction: column;
       gap: 4px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
     }
     .link-card span { font-size: 12px; color: var(--muted); font-weight: 400; }
-    .bottom-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(8px);
-      border-top: 1px solid var(--border);
-      padding: 10px 16px calc(env(safe-area-inset-bottom, 10px) + 6px);
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-      z-index: 30;
-    }
-    .btn-copy {
-      flex: 1;
-      max-width: 648px;
-      background: #16a34a;
-      color: #fff;
-      border: none;
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
     .toast {
       position: fixed;
-      bottom: 80px;
+      bottom: 28px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(15, 23, 42, 0.9);
@@ -192,31 +271,59 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
-      z-index: 50;
+      z-index: 60;
     }
     .toast.show { opacity: 1; }
-    .empty { text-align: center; padding: 40px 16px; color: var(--muted); font-size: 14px; }
+    .empty { text-align: center; padding: 48px 16px; color: var(--muted); font-size: 14px; }
   </style>
 </head>
 <body>
 
+<!-- 左側摺疊選單遮罩 -->
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+
+<!-- 左側摺疊抽屜選單 -->
+<aside class="side-drawer" id="sideDrawer">
+  <div class="drawer-header">
+    <div>
+      <h2>115電子甲 導覽選單</h2>
+      <p>班級事項與行程管理中心</p>
+    </div>
+    <button class="btn-close-drawer" onclick="toggleDrawer(false)" aria-label="關閉選單">✕</button>
+  </div>
+  <nav class="drawer-nav">
+    <button class="nav-item active" id="nav-board" onclick="selectPage('board')">
+      <span class="nav-label">📌 即時公告</span>
+      <span class="badge-dot" id="unreadBadge" style="display:none">0</span>
+    </button>
+    <button class="nav-item" id="nav-calendar" onclick="selectPage('calendar')">
+      <span class="nav-label">📅 近期日曆</span>
+      <span class="badge-count" id="calBadge" style="display:none">0</span>
+    </button>
+    <button class="nav-item" id="nav-links" onclick="selectPage('links')">
+      <span class="nav-label">🔗 快捷整合</span>
+    </button>
+  </nav>
+  <div class="drawer-footer">
+    115電子甲 班級專屬系統
+  </div>
+</aside>
+
 <header>
   <div class="header-top">
-    <div class="title-wrap">
-      <h1>📌 115電子甲 班級事項中心</h1>
-      <div class="updated-time" id="updatedTime">資料連線中...</div>
+    <div class="header-left">
+      <button class="btn-menu" onclick="toggleDrawer(true)" aria-label="開啟選單">
+        ☰
+        <span class="menu-alert-dot" id="menuAlertDot"></span>
+      </button>
+      <div class="title-wrap">
+        <h1 id="pageHeaderTitle">📌 即時公告</h1>
+        <div class="updated-time" id="updatedTime">資料連線中...</div>
+      </div>
     </div>
     <button class="btn-refresh" onclick="loadData(true)">↻ 重新整理</button>
   </div>
 </header>
-
-<div class="tabs">
-  <button class="tab-btn active" id="tab-board" onclick="switchTab('board')">
-    即時公告 <span class="badge-dot" id="unreadBadge" style="display:none">0</span>
-  </button>
-  <button class="tab-btn" id="tab-calendar" onclick="switchTab('calendar')">近期日曆</button>
-  <button class="tab-btn" id="tab-links" onclick="switchTab('links')">快捷整合</button>
-</div>
 
 <div class="container">
   <!-- 分頁一：即時公告 -->
@@ -230,6 +337,9 @@
 
   <!-- 分頁二：近期日曆 -->
   <div id="view-calendar" style="display:none">
+    <div class="toolbar">
+      <span id="calCount">載入行程中...</span>
+    </div>
     <div id="calendarList"></div>
   </div>
 
@@ -248,16 +358,8 @@
         📲 加入手機主畫面
         <span>免重簽！一鍵安裝成桌面 App</span>
       </div>
-      <div class="link-card" onclick="copyForLine()" style="cursor:pointer">
-        💬 複製轉傳 LINE 群
-        <span>一鍵排好版，免費貼進班群</span>
-      </div>
     </div>
   </div>
-</div>
-
-<div class="bottom-bar">
-  <button class="btn-copy" onclick="copyForLine()">📋 一鍵複製最新公告（轉傳 LINE 群）</button>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -267,6 +369,26 @@
 
   let appData = { board: [], calendar: [], docUrl: "" };
   const STORAGE_KEY = "115ee_read_hashes_v1";
+
+  const PAGE_TITLES = {
+    board: "📌 即時公告",
+    calendar: "📅 近期日曆",
+    links: "🔗 快捷整合"
+  };
+
+  function toggleDrawer(open) {
+    document.getElementById("sideDrawer").classList.toggle("open", open);
+    document.getElementById("drawerBackdrop").classList.toggle("open", open);
+  }
+
+  function selectPage(page) {
+    ["board", "calendar", "links"].forEach(p => {
+      document.getElementById(`view-${p}`).style.display = p === page ? "block" : "none";
+      document.getElementById(`nav-${p}`).classList.toggle("active", p === page);
+    });
+    document.getElementById("pageHeaderTitle").textContent = PAGE_TITLES[page];
+    toggleDrawer(false);
+  }
 
   function getItemHash(item) {
     return btoa(encodeURIComponent((item.category || "") + "|" + (item.content || "")));
@@ -286,11 +408,14 @@
 
   function updateAppBadge(count) {
     const badge = document.getElementById("unreadBadge");
+    const menuDot = document.getElementById("menuAlertDot");
     if (count > 0) {
       badge.textContent = count;
       badge.style.display = "inline-block";
+      menuDot.style.display = "block";
     } else {
       badge.style.display = "none";
+      menuDot.style.display = "none";
     }
     if ("setAppBadge" in navigator) {
       if (count > 0) navigator.setAppBadge(count).catch(() => {});
@@ -337,10 +462,20 @@
 
   function renderCalendar() {
     const calEl = document.getElementById("calendarList");
+    const calBadge = document.getElementById("calBadge");
+    const calCountEl = document.getElementById("calCount");
+
     if (!appData.calendar || appData.calendar.length === 0) {
       calEl.innerHTML = '<div class="empty">未來幾天暫無排定日曆行程 📅</div>';
+      calBadge.style.display = "none";
+      calCountEl.textContent = "共 0 項近期行程";
       return;
     }
+
+    calBadge.textContent = appData.calendar.length;
+    calBadge.style.display = "inline-block";
+    calCountEl.textContent = `近期共有 ${appData.calendar.length} 項排定事項`;
+
     calEl.innerHTML = appData.calendar.map(ev => `
       <div class="card">
         <div class="card-header">
@@ -380,32 +515,11 @@
         if (data.docUrl) document.getElementById("docLinkBtn").href = data.docUrl;
         renderBoard();
         renderCalendar();
-        if (manual) showToast("已同步最新班級看板！");
+        if (manual) showToast("已同步最新班級資料！");
       }
     } catch (err) {
       document.getElementById("updatedTime").textContent = "連線失敗，請檢查網路或網址";
     }
-  }
-
-  function switchTab(tab) {
-    ["board", "calendar", "links"].forEach(t => {
-      document.getElementById(`view-${t}`).style.display = t === tab ? "block" : "none";
-      document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
-    });
-  }
-
-  function copyForLine() {
-    if (!appData.board || appData.board.length === 0) {
-      showToast("目前沒有公告可複製");
-      return;
-    }
-    let text = `📋 【115電子甲 即時事項提醒】\n`;
-    appData.board.forEach(b => {
-      text += `\n• [${b.category}] ${b.content}${b.deadline ? ` (${b.deadline})` : ""}`;
-    });
-    navigator.clipboard.writeText(text).then(() => {
-      showToast("已複製排版！可直接貼上 LINE 群組 📋");
-    });
   }
 
   function showToast(msg) {
