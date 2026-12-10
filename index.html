@@ -223,7 +223,7 @@
     .card-body a { color: var(--primary); text-decoration: underline; }
     .card-footer { margin-top: 8px; font-size: 12px; color: var(--red); font-weight: 600; }
 
-    /* 每日分組日曆樣式 */
+    /* 每日分組 + 可折疊日程卡片 */
     .day-group {
       background: var(--card);
       border-radius: 14px;
@@ -253,16 +253,25 @@
       color: #475569;
     }
     .day-header.tomorrow .day-badge { background: var(--primary); color: #fff; }
-    .day-events { padding: 8px 16px; }
-    .day-event-item {
-      padding: 10px 0;
+    .day-events { padding: 8px 14px; }
+    .ev-accordion {
       border-bottom: 1px dashed var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+      padding: 10px 2px;
+      cursor: pointer;
     }
-    .day-event-item:last-child { border-bottom: none; }
-    .ev-top { display: flex; align-items: center; gap: 8px; }
+    .ev-accordion:last-child { border-bottom: none; }
+    .ev-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ev-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
     .ev-time {
       font-size: 11px;
       font-weight: 700;
@@ -272,8 +281,54 @@
       border-radius: 5px;
       flex-shrink: 0;
     }
-    .ev-title { font-size: 15px; font-weight: 600; color: var(--dark); }
-    .ev-loc { font-size: 12px; color: var(--muted); padding-left: 2px; }
+    .ev-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--dark);
+      word-break: break-word;
+    }
+    .ev-chevron {
+      font-size: 12px;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+      padding: 2px 6px;
+      background: #f1f5f9;
+      border-radius: 6px;
+    }
+    .ev-accordion.open .ev-chevron {
+      transform: rotate(180deg);
+      background: #dbeafe;
+      color: var(--primary);
+    }
+    .ev-details {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-left: 3px solid var(--primary);
+      border-radius: 8px;
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.55;
+    }
+    .ev-accordion.open .ev-details { display: block; }
+    .ev-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ev-desc {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--dark);
+      padding-top: 6px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .ev-desc a { color: var(--primary); text-decoration: underline; }
     .day-empty { padding: 14px 16px; font-size: 13px; color: #94a3b8; }
 
     .link-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -371,10 +426,10 @@
     <div id="boardList"></div>
   </div>
 
-  <!-- 分頁二：近期日曆（明天起未來 7 天） -->
+  <!-- 分頁二：近期日曆（明天起未來 7 天，可折疊展開說明） -->
   <div id="view-calendar" style="display:none">
     <div class="toolbar">
-      <span id="calRangeLabel">未來 7 天班級日程</span>
+      <span id="calRangeLabel">未來 7 天班級日程（點擊事項可展開說明）</span>
     </div>
     <div id="calendarList"></div>
   </div>
@@ -401,7 +456,7 @@
 
   let appData = { board: [], calendar: [], docUrl: "" };
   let currentPage = "board";
-  const STORAGE_KEY = "115ee_read_hashes_v3";
+  const STORAGE_KEY = "115ee_read_hashes_v4";
 
   const PAGE_TITLES = {
     board: "📌 即時公告",
@@ -423,7 +478,6 @@
     document.getElementById("pageHeaderTitle").textContent = PAGE_TITLES[page];
     toggleDrawer(false);
 
-    // 切換到「即時公告」時，自動將畫面上的新公告標記為已讀並消除小紅點
     if (page === "board" && appData.board && appData.board.length > 0) {
       setTimeout(() => autoMarkBoardAsRead(), 1200);
     }
@@ -500,8 +554,16 @@
   }
 
   function linkify(text) {
+    if (!text) return "";
     const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    return escaped.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    return escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" onclick="event.stopPropagation()">$1</a>');
+  }
+
+  function stripHtml(html) {
+    if (!html) return "";
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n");
+    return (tmp.textContent || tmp.innerText || "").trim();
   }
 
   function renderBoard() {
@@ -537,10 +599,13 @@
       : `共 ${appData.board.length} 則公告`;
     updateAppBadge(unreadCount);
 
-    // 若使用者目前正停留在「即時公告」畫面，短暫提示後自動消掉紅點
     if (currentPage === "board" && unreadCount > 0) {
       setTimeout(() => autoMarkBoardAsRead(), 1500);
     }
+  }
+
+  function toggleEventAccordion(el) {
+    el.classList.toggle("open");
   }
 
   function renderCalendar() {
@@ -553,7 +618,6 @@
     const now = new Date();
     const baseToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
 
-    // 產生明天起算（offset 1 ~ 7）連續 7 天的日程清單
     const daysList = [];
     for (let offset = 1; offset <= 7; offset++) {
       const dayStart = new Date(baseToday.getTime() + offset * 24 * 60 * 60 * 1000);
@@ -562,7 +626,6 @@
       const dd = String(dayStart.getDate()).padStart(2, "0");
       const wk = weekNames[dayStart.getDay()];
 
-      // 找出所有涵蓋到這一天的活動（包含單日與跨多天活動）
       const dayEvents = events.filter(ev => {
         if (!ev.startTs || !ev.endTs) return false;
         return ev.startTs < dayEnd.getTime() && ev.endTs > dayStart.getTime();
@@ -578,7 +641,7 @@
 
     const firstDay = daysList[0].dateLabel.split(" ")[0];
     const lastDay = daysList[6].dateLabel.split(" ")[0];
-    calRangeLabel.textContent = `明天起未來 7 天日程（${firstDay} ～ ${lastDay}）`;
+    calRangeLabel.textContent = `${firstDay} ～ ${lastDay}（點擊項目展開說明）`;
     calBadge.textContent = "7天";
     calBadge.style.display = "inline-block";
 
@@ -590,15 +653,27 @@
         </div>
         ${day.events.length > 0 ? `
           <div class="day-events">
-            ${day.events.map(ev => `
-              <div class="day-event-item">
-                <div class="ev-top">
-                  <span class="ev-time">${ev.timeLabel || "全天"}</span>
-                  <span class="ev-title">${ev.title}</span>
+            ${day.events.map(ev => {
+              const cleanDesc = stripHtml(ev.description);
+              return `
+                <div class="ev-accordion" onclick="toggleEventAccordion(this)">
+                  <div class="ev-summary">
+                    <div class="ev-summary-left">
+                      <span class="ev-time">${ev.timeLabel || "全天"}</span>
+                      <span class="ev-title">${ev.title}</span>
+                    </div>
+                    <span class="ev-chevron">▾</span>
+                  </div>
+                  <div class="ev-details">
+                    <div class="ev-meta">
+                      ${ev.dateRange ? `<div>🗓️ 期間：${ev.dateRange}</div>` : ""}
+                      ${ev.location ? `<div>📍 地點：${ev.location}</div>` : ""}
+                    </div>
+                    <div class="ev-desc">${cleanDesc ? linkify(cleanDesc) : '<span style="color:#94a3b8">（無額外說明內容）</span>'}</div>
+                  </div>
                 </div>
-                ${ev.location ? `<div class="ev-loc">📍 ${ev.location}</div>` : ""}
-              </div>
-            `).join("")}
+              `;
+            }).join("")}
           </div>
         ` : `<div class="day-empty">當日無排定班級事項</div>`}
       </div>
