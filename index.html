@@ -172,14 +172,6 @@
 
     /* 主內容區 */
     .container { padding: 16px; max-width: 680px; margin: 0 auto; }
-    .section-title {
-      font-size: 16px;
-      font-weight: 700;
-      margin: 0 0 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
     .toolbar {
       display: flex;
       justify-content: space-between;
@@ -189,13 +181,14 @@
       color: var(--muted);
     }
     .btn-read-all {
-      background: none;
-      border: none;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
       color: var(--primary);
       font-weight: 600;
       font-size: 13px;
       cursor: pointer;
-      padding: 4px 0;
+      padding: 5px 10px;
     }
     .card {
       position: relative;
@@ -205,6 +198,7 @@
       margin-bottom: 12px;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
       border: 1px solid var(--border);
+      cursor: pointer;
     }
     .card.unread { border-left: 4px solid var(--red); background: #fffafa; }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -330,7 +324,7 @@
   <div id="view-board">
     <div class="toolbar">
       <span id="boardCount">載入公告中...</span>
-      <button class="btn-read-all" onclick="markAllRead()">✓ 全部標示已讀</button>
+      <button class="btn-read-all" id="btnReadAll" onclick="markAllRead()">✓ 全部標示已讀</button>
     </div>
     <div id="boardList"></div>
   </div>
@@ -350,10 +344,6 @@
         📄 Google 即時看板
         <span>開啟原始文件編輯或檢視</span>
       </a>
-      <a class="link-card" id="igLinkBtn" href="https://www.instagram.com/" target="_blank">
-        📸 班級 Instagram
-        <span>查看班級活動相簿與動態</span>
-      </a>
       <div class="link-card" onclick="showInstallTip()" style="cursor:pointer">
         📲 加入手機主畫面
         <span>免重簽！一鍵安裝成桌面 App</span>
@@ -368,7 +358,7 @@
   const API_URL = "https://script.google.com/macros/s/AKfycbzU0YP4vja3LRMBBGiZpafa0QxnhMo-sT-LBRqTjZzxSYOzM15Xeoh0APuEKoYerRz_hg/exec";
 
   let appData = { board: [], calendar: [], docUrl: "" };
-  const STORAGE_KEY = "115ee_read_hashes_v1";
+  const STORAGE_KEY = "115ee_read_hashes_v2";
 
   const PAGE_TITLES = {
     board: "📌 即時公告",
@@ -391,7 +381,13 @@
   }
 
   function getItemHash(item) {
-    return btoa(encodeURIComponent((item.category || "") + "|" + (item.content || "")));
+    const raw = (item.category || "").trim() + "|" + (item.content || "").trim();
+    let hash = 0;
+    for (let i = 0; i < raw.length; i++) {
+      hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+      hash |= 0;
+    }
+    return "h_" + Math.abs(hash);
   }
 
   function getReadSet() {
@@ -409,23 +405,35 @@
   function updateAppBadge(count) {
     const badge = document.getElementById("unreadBadge");
     const menuDot = document.getElementById("menuAlertDot");
+    const btnReadAll = document.getElementById("btnReadAll");
+
     if (count > 0) {
       badge.textContent = count;
       badge.style.display = "inline-block";
       menuDot.style.display = "block";
+      btnReadAll.style.display = "inline-block";
     } else {
+      badge.textContent = "";
       badge.style.display = "none";
       menuDot.style.display = "none";
+      btnReadAll.style.display = "none";
     }
+
     if ("setAppBadge" in navigator) {
-      if (count > 0) navigator.setAppBadge(count).catch(() => {});
-      else navigator.clearAppBadge().catch(() => {});
+      if (count > 0) {
+        navigator.setAppBadge(count).catch(() => {});
+      } else {
+        navigator.setAppBadge(0).catch(() => {});
+        if ("clearAppBadge" in navigator) {
+          navigator.clearAppBadge().catch(() => {});
+        }
+      }
     }
   }
 
   function linkify(text) {
     const escaped = text.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
-    return escaped.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    return escaped.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener" onclick="event.stopPropagation()">$1</a>');
   }
 
   function renderBoard() {
@@ -456,7 +464,9 @@
       `;
     }).join("");
 
-    document.getElementById("boardCount").textContent = `共 ${appData.board.length} 則公告（${unreadCount} 則未讀）`;
+    document.getElementById("boardCount").textContent = unreadCount > 0
+      ? `共 ${appData.board.length} 則公告（${unreadCount} 則未讀）`
+      : `共 ${appData.board.length} 則公告（已全部閱讀）`;
     updateAppBadge(unreadCount);
   }
 
@@ -465,19 +475,24 @@
     const calBadge = document.getElementById("calBadge");
     const calCountEl = document.getElementById("calCount");
 
-    if (!appData.calendar || appData.calendar.length === 0) {
-      calEl.innerHTML = '<div class="empty">未來幾天暫無排定日曆行程 📅</div>';
+    // 前端雙重保險：過濾掉今天 00:00 之前的任何舊行程
+    const now = new Date();
+    const startOfTodayTs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).getTime();
+    const validEvents = (appData.calendar || []).filter(ev => !ev.startTs || ev.startTs >= startOfTodayTs);
+
+    if (validEvents.length === 0) {
+      calEl.innerHTML = '<div class="empty">近期暫無排定日曆行程 📅</div>';
       calBadge.style.display = "none";
       calCountEl.textContent = "共 0 項近期行程";
       return;
     }
 
-    calBadge.textContent = appData.calendar.length;
+    calBadge.textContent = validEvents.length;
     calBadge.style.display = "inline-block";
-    calCountEl.textContent = `近期共有 ${appData.calendar.length} 項排定事項`;
+    calCountEl.textContent = `近期共有 ${validEvents.length} 項排定事項`;
 
-    calEl.innerHTML = appData.calendar.map(ev => `
-      <div class="card">
+    calEl.innerHTML = validEvents.map(ev => `
+      <div class="card" style="cursor:default">
         <div class="card-header">
           <span class="tag">${ev.time}</span>
         </div>
@@ -507,7 +522,7 @@
   async function loadData(manual = false) {
     document.getElementById("updatedTime").textContent = "更新同步中...";
     try {
-      const res = await fetch(API_URL);
+      const res = await fetch(API_URL + "?t=" + Date.now());
       const data = await res.json();
       if (data.status === "success") {
         appData = data;
