@@ -432,7 +432,7 @@
   }
 
   function linkify(text) {
-    const escaped = text.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
+    const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return escaped.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener" onclick="event.stopPropagation()">$1</a>');
   }
 
@@ -475,10 +475,8 @@
     const calBadge = document.getElementById("calBadge");
     const calCountEl = document.getElementById("calCount");
 
-    // 前端雙重保險：過濾掉今天 00:00 之前的任何舊行程
-    const now = new Date();
-    const startOfTodayTs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).getTime();
-    const validEvents = (appData.calendar || []).filter(ev => !ev.startTs || ev.startTs >= startOfTodayTs);
+    // 直接顯示後端篩選出的進行中與未來行程（包含跨多天活動）
+    const validEvents = appData.calendar || [];
 
     if (validEvents.length === 0) {
       calEl.innerHTML = '<div class="empty">近期暫無排定日曆行程 📅</div>';
