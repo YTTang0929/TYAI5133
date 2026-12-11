@@ -716,7 +716,7 @@
     </button>
     <button class="nav-item" id="nav-calendar" onclick="selectPage('calendar')">
       <span class="nav-label">📅 近期日曆</span>
-      <span class="badge-count" id="calBadge" style="display:none">7天</span>
+      <span class="badge-count" id="calBadge" style="display:none">2天</span>
     </button>
     <button class="nav-item" id="nav-links" onclick="selectPage('links')">
       <span class="nav-label">🔗 快捷整合</span>
@@ -774,7 +774,7 @@
     <div id="boardList"></div>
   </div>
 
-  <!-- 分頁二：近期日曆（天數由試算表控制） -->
+  <!-- 分頁二：近期日曆（天數由個人設定控制，預設 2 天） -->
   <div id="view-calendar" style="display:none">
     <div class="toolbar">
       <span id="calRangeLabel">班級日程（點擊展開說明，點 👁️ 可個人隱藏）</span>
@@ -880,7 +880,18 @@
       </div>
     </div>
 
-    <!-- 3. 外觀主題 -->
+    <!-- 3. 近期日曆顯示天數（由試算表移至個人端自訂，預設 2 天） -->
+    <div class="setting-card">
+      <div class="setting-title">📅 近期日曆顯示天數</div>
+      <div class="setting-desc">設定「近期日曆」分頁要預覽未來幾天的班級行程（預設 2 天）</div>
+      <div class="segmented-group" id="calDaysGroup">
+        <button class="seg-btn" data-val="2" onclick="setCalendarDaysPref('2')">2 天（預設）</button>
+        <button class="seg-btn" data-val="7" onclick="setCalendarDaysPref('7')">未來 7 天</button>
+        <button class="seg-btn" data-val="14" onclick="setCalendarDaysPref('14')">未來 14 天</button>
+      </div>
+    </div>
+
+    <!-- 4. 外觀主題 -->
     <div class="setting-card">
       <div class="setting-title">🌓 外觀主題</div>
       <div class="setting-desc">依個人使用習慣切換日夜護眼色彩（僅影響本機畫面）</div>
@@ -891,7 +902,7 @@
       </div>
     </div>
 
-    <!-- 4. 字體大小 -->
+    <!-- 5. 字體大小 -->
     <div class="setting-card">
       <div class="setting-title">🔠 閱讀字體大小</div>
       <div class="setting-desc">調整公告內容與日曆排程的文字大小</div>
@@ -902,7 +913,7 @@
       </div>
     </div>
 
-    <!-- 5. 預設啟動分頁 -->
+    <!-- 6. 預設啟動分頁 -->
     <div class="setting-card">
       <div class="setting-title">🚀 預設啟動分頁</div>
       <div class="setting-desc">設定每次開啟 App 時預設顯示的首頁畫面</div>
@@ -912,7 +923,7 @@
       </div>
     </div>
 
-    <!-- 6. 個人隱藏項目管理 -->
+    <!-- 7. 個人隱藏項目管理 -->
     <div class="setting-card">
       <div class="setting-title">🙈 個人隱藏的日曆事項</div>
       <div class="setting-desc">在日曆點擊「👁️」隱藏的非修習課程或已完成事項會列在這裡</div>
@@ -930,7 +941,7 @@
     appTitle: "115電子甲",
     appSubtitle: "班級事項與行程管理中心",
     pinnedNotice: "",
-    calendarDays: 7,
+    calendarDays: 2,
     board: [],
     calendar: [],
     docUrl: ""
@@ -960,7 +971,6 @@
     document.getElementById("headerSearchClear").classList.toggle("visible", hasText);
     document.getElementById("drawerSearchClear").classList.toggle("visible", hasText);
 
-    // 若在「快捷整合」或「個人設定」輸入搜尋，自動切換到「即時公告」顯示搜尋結果
     if (hasText && currentPage !== "board" && currentPage !== "calendar") {
       selectPage("board", true);
     }
@@ -978,6 +988,7 @@
       theme: "system",
       fontScale: "1",
       startPage: "board",
+      calendarDays: "2",
       hiddenEvents: [],
       personalLinks: [],
       boardNotify: false,
@@ -1005,6 +1016,7 @@
 
     document.documentElement.style.setProperty("--font-scale", prefs.fontScale || "1");
 
+    document.querySelectorAll("#calDaysGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === String(prefs.calendarDays || "2")));
     document.querySelectorAll("#themeGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.theme));
     document.querySelectorAll("#fontGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === String(prefs.fontScale)));
     document.querySelectorAll("#startPageGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.startPage));
@@ -1023,6 +1035,11 @@
     savePrefs(prefs);
     applyPrefs();
     showToast("個人設定已儲存 ✓");
+  }
+
+  function setCalendarDaysPref(days) {
+    setPref("calendarDays", String(days));
+    renderCalendar();
   }
 
   /* 系統通知權限與發送邏輯 */
@@ -1479,7 +1496,8 @@
              desc.includes(kw);
     });
 
-    const totalDays = Math.max(parseInt(appData.calendarDays, 10) || 7, 1);
+    // 優先讀取個人設定中的「近期日曆顯示天數」，預設 2 天
+    const totalDays = Math.max(parseInt(prefs.calendarDays, 10) || parseInt(appData.calendarDays, 10) || 2, 1);
 
     const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
     const now = new Date();
