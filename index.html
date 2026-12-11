@@ -77,6 +77,24 @@
       cursor: pointer;
     }
 
+    /* 置頂緊急通知橫幅 */
+    .pinned-banner {
+      display: none;
+      background: linear-gradient(90deg, #fef2f2 0%, #fff1f2 100%);
+      border: 1px solid #fecdd3;
+      border-left: 4px solid var(--red);
+      color: #9f1239;
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.5;
+      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.08);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     /* 左側摺疊選單與遮罩 */
     .drawer-backdrop {
       position: fixed;
@@ -378,8 +396,8 @@
 <aside class="side-drawer" id="sideDrawer">
   <div class="drawer-header">
     <div>
-      <h2>115電子甲 導覽選單</h2>
-      <p>班級事項與行程管理中心</p>
+      <h2 id="drawerTitle">115電子甲 導覽選單</h2>
+      <p id="drawerSubtitle">班級事項與行程管理中心</p>
     </div>
     <button class="btn-close-drawer" onclick="toggleDrawer(false)" aria-label="關閉選單">✕</button>
   </div>
@@ -396,7 +414,7 @@
       <span class="nav-label">🔗 快捷整合</span>
     </button>
   </nav>
-  <div class="drawer-footer">
+  <div class="drawer-footer" id="drawerFooter">
     115電子甲 班級專屬系統
   </div>
 </aside>
@@ -418,6 +436,9 @@
 </header>
 
 <div class="container">
+  <!-- 由試算表控制的「置頂緊急通知」 -->
+  <div class="pinned-banner" id="pinnedBanner"></div>
+
   <!-- 分頁一：即時公告 -->
   <div id="view-board">
     <div class="toolbar">
@@ -426,10 +447,10 @@
     <div id="boardList"></div>
   </div>
 
-  <!-- 分頁二：近期日曆（明天起未來 7 天，可折疊展開說明） -->
+  <!-- 分頁二：近期日曆（天數由試算表控制） -->
   <div id="view-calendar" style="display:none">
     <div class="toolbar">
-      <span id="calRangeLabel">未來 7 天班級日程（點擊事項可展開說明）</span>
+      <span id="calRangeLabel">班級日程（點擊項目展開說明）</span>
     </div>
     <div id="calendarList"></div>
   </div>
@@ -441,7 +462,7 @@
         📄 Google 即時看板
         <span>開啟原始文件編輯或檢視</span>
       </a>
-      <a class="link-card" id="calLinkBtn" href="https://accounts.google.com/ServiceLogin?service=cl&amp;passive=1209600&amp;continue=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei&amp;followup=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei" target="_blank">
+      <a class="link-card" href="https://accounts.google.com/ServiceLogin?service=cl&amp;passive=1209600&amp;continue=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei&amp;followup=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei" target="_blank">
         📅 Google 班級原始日曆
         <span>開啟完整月曆檢視所有排程</span>
       </a>
@@ -458,9 +479,17 @@
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbzU0YP4vja3LRMBBGiZpafa0QxnhMo-sT-LBRqTjZzxSYOzM15Xeoh0APuEKoYerRz_hg/exec";
 
-  let appData = { board: [], calendar: [], docUrl: "" };
+  let appData = {
+    appTitle: "115電子甲",
+    appSubtitle: "班級事項與行程管理中心",
+    pinnedNotice: "",
+    calendarDays: 7,
+    board: [],
+    calendar: [],
+    docUrl: ""
+  };
   let currentPage = "board";
-  const STORAGE_KEY = "115ee_read_hashes_v4";
+  const STORAGE_KEY = "115ee_read_hashes_v6";
 
   const PAGE_TITLES = {
     board: "📌 即時公告",
@@ -570,6 +599,23 @@
     return (tmp.textContent || tmp.innerText || "").trim();
   }
 
+  function renderAppMeta() {
+    const title = appData.appTitle || "115電子甲";
+    const sub = appData.appSubtitle || "班級事項與行程管理中心";
+    document.title = `${title}｜班級事項中心`;
+    document.getElementById("drawerTitle").textContent = `${title} 導覽選單`;
+    document.getElementById("drawerSubtitle").textContent = sub;
+    document.getElementById("drawerFooter").textContent = `${title} 班級專屬系統`;
+
+    const banner = document.getElementById("pinnedBanner");
+    if (appData.pinnedNotice && appData.pinnedNotice.trim() !== "") {
+      banner.innerHTML = `📢 置頂提醒：${linkify(appData.pinnedNotice.trim())}`;
+      banner.style.display = "block";
+    } else {
+      banner.style.display = "none";
+    }
+  }
+
   function renderBoard() {
     const listEl = document.getElementById("boardList");
     const readSet = getReadSet();
@@ -617,13 +663,14 @@
     const calBadge = document.getElementById("calBadge");
     const calRangeLabel = document.getElementById("calRangeLabel");
     const events = appData.calendar || [];
+    const totalDays = Math.max(parseInt(appData.calendarDays, 10) || 7, 1);
 
     const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
     const now = new Date();
     const baseToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
 
     const daysList = [];
-    for (let offset = 1; offset <= 7; offset++) {
+    for (let offset = 1; offset <= totalDays; offset++) {
       const dayStart = new Date(baseToday.getTime() + offset * 24 * 60 * 60 * 1000);
       const dayEnd = new Date(baseToday.getTime() + (offset + 1) * 24 * 60 * 60 * 1000);
       const mm = String(dayStart.getMonth() + 1).padStart(2, "0");
@@ -644,9 +691,9 @@
     }
 
     const firstDay = daysList[0].dateLabel.split(" ")[0];
-    const lastDay = daysList[6].dateLabel.split(" ")[0];
+    const lastDay = daysList[daysList.length - 1].dateLabel.split(" ")[0];
     calRangeLabel.textContent = `${firstDay} ～ ${lastDay}（點擊項目展開說明）`;
-    calBadge.textContent = "7天";
+    calBadge.textContent = `${totalDays}天`;
     calBadge.style.display = "inline-block";
 
     calEl.innerHTML = daysList.map(day => `
@@ -693,6 +740,7 @@
         appData = data;
         document.getElementById("updatedTime").textContent = `最後更新：${data.updatedAt}`;
         if (data.docUrl) document.getElementById("docLinkBtn").href = data.docUrl;
+        renderAppMeta();
         renderBoard();
         renderCalendar();
         if (manual) showToast("已同步最新班級資料！");
