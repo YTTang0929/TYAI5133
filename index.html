@@ -10,55 +10,6 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
 
-  <!-- OneSignal v16 Web Push SDK（非阻塞載入） -->
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-  <script>
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    OneSignalDeferred.push(async function(OneSignal) {
-      try {
-        await OneSignal.init({
-          appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
-          serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
-          serviceWorkerParam: { scope: "/TYAI5133/push/onesignal/" },
-          allowLocalhostAsSecureOrigin: true
-        });
-
-        const pushToggle = document.getElementById("bgPushToggle");
-        if (pushToggle) {
-          pushToggle.checked = OneSignal.User.PushSubscription.optedIn;
-          OneSignal.User.PushSubscription.addEventListener("change", (event) => {
-            pushToggle.checked = event.current.optedIn;
-          });
-        }
-      } catch (e) {
-        console.warn("OneSignal 初始化略過（不影響網頁操作）:", e);
-      }
-    });
-
-    async function toggleBackgroundPush(checkbox) {
-      if (!window.OneSignalDeferred) {
-        checkbox.checked = false;
-        alert("推播模組尚未載入完成，請稍後再試。");
-        return;
-      }
-      window.OneSignalDeferred.push(async function(OneSignal) {
-        try {
-          if (checkbox.checked) {
-            await OneSignal.Notifications.requestPermission();
-            await OneSignal.User.PushSubscription.optIn();
-          } else {
-            await OneSignal.User.PushSubscription.optOut();
-          }
-          checkbox.checked = OneSignal.User.PushSubscription.optedIn;
-        } catch (err) {
-          console.error("推播設定失敗:", err);
-          checkbox.checked = false;
-          alert("請先透過瀏覽器「加入主畫面」並從桌面圖示開啟 App，再開啟背景自動推播！");
-        }
-      });
-    }
-  </script>
-
   <style>
     :root {
       --bg: #f1f5f9;
@@ -70,7 +21,7 @@
       --primary-light: #eff6ff;
       --danger: #ef4444;
       --danger-bg: #fef2f2;
-      --nav-bg: rgba(255, 255, 255, 0.95);
+      --nav-bg: rgba(255, 255, 255, 0.96);
       --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
       --font-scale: 1;
     }
@@ -85,7 +36,7 @@
       --primary-light: rgba(59, 130, 246, 0.16);
       --danger: #f87171;
       --danger-bg: rgba(239, 68, 68, 0.15);
-      --nav-bg: rgba(30, 41, 59, 0.95);
+      --nav-bg: rgba(30, 41, 59, 0.96);
       --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
 
@@ -97,7 +48,6 @@
       font-size: calc(16px * var(--font-scale));
       line-height: 1.55;
       padding-bottom: 92px;
-      transition: background 0.2s, color 0.2s;
     }
 
     header {
@@ -110,11 +60,11 @@
       box-shadow: 0 2px 12px rgba(29, 78, 216, 0.22);
     }
     .header-top { display: flex; justify-content: space-between; align-items: center; }
-    .app-title { font-size: 1.28em; font-weight: 800; letter-spacing: 0.5px; }
+    .app-title { font-size: 1.28em; font-weight: 800; }
     .app-subtitle { font-size: 0.84em; opacity: 0.88; margin-top: 2px; }
     .refresh-btn {
-      background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.3);
       color: #fff;
       padding: 6px 12px;
       border-radius: 999px;
@@ -518,7 +468,6 @@
     </section>
   </main>
 
-  <!-- 底部導覽列 -->
   <nav>
     <button type="button" class="nav-item active" data-tab="calendar">
       <span class="nav-icon">📅</span>
@@ -544,15 +493,30 @@
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzU0YP4vja3LRMBBGiZpafa0QxnhMo-sT-LBRqTjZzxSYOzM15Xeoh0APuEKoYerRz_hg/exec";
 
     const STORAGE_KEYS = {
-      PREFS: "tyai5133_prefs_v2",
-      HIDDEN: "tyai5133_hidden_events_v2",
-      BOARD_HASH: "tyai5133_last_board_hash_v2",
-      NOTIFS: "tyai5133_notifications_v2",
-      SHORTCUTS: "tyai5133_shortcuts_v2",
-      CACHE: "tyai5133_data_cache_v2"
+      PREFS: "tyai5133_prefs_v3",
+      HIDDEN: "tyai5133_hidden_events_v3",
+      BOARD_HASH: "tyai5133_last_board_hash_v3",
+      NOTIFS: "tyai5133_notifications_v3",
+      SHORTCUTS: "tyai5133_shortcuts_v3",
+      CACHE: "tyai5133_data_cache_v3"
     };
 
     let appData = null;
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+      const pane = document.getElementById("tab-" + tabId);
+      const navBtn = document.querySelector('.nav-item[data-tab="' + tabId + '"]');
+      if (pane) pane.classList.add("active");
+      if (navBtn) navBtn.classList.add("active");
+
+      if (tabId === "board" && appData && appData.boardText) {
+        localStorage.setItem(STORAGE_KEYS.BOARD_HASH, hashStr(appData.boardText));
+        document.getElementById("badge-board").classList.remove("show");
+        document.getElementById("boardReadStatus").textContent = "已讀";
+      }
+    }
 
     function hashStr(str) {
       let hash = 0;
@@ -564,17 +528,8 @@
     }
 
     function getPrefs() {
-      const defaults = {
-        theme: "system",
-        fontSize: "1",
-        startTab: "calendar",
-        notifyBoard: true,
-        notifyDaily: true,
-        dailyTime: "20:00"
-      };
-      try {
-        return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEYS.PREFS) || "{}") };
-      } catch { return defaults; }
+      const defaults = { theme: "system", fontSize: "1", startTab: "calendar", notifyBoard: true, notifyDaily: true, dailyTime: "20:00" };
+      try { return Object.assign({}, defaults, JSON.parse(localStorage.getItem(STORAGE_KEYS.PREFS) || "{}")); } catch (e) { return defaults; }
     }
 
     function applyPrefs() {
@@ -585,7 +540,6 @@
       document.getElementById("optNotifyBoard").checked = p.notifyBoard;
       document.getElementById("optNotifyDaily").checked = p.notifyDaily;
       document.getElementById("optDailyTime").value = p.dailyTime;
-
       document.documentElement.style.setProperty("--font-scale", p.fontSize);
 
       const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -609,22 +563,7 @@
       applyPrefs();
     }
 
-    function switchTab(tabId) {
-      document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
-      document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
-      const targetPane = document.getElementById("tab-" + tabId);
-      const targetNav = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
-      if (targetPane) targetPane.classList.add("active");
-      if (targetNav) targetNav.classList.add("active");
-
-      if (tabId === "board" && appData && appData.boardText) {
-        localStorage.setItem(STORAGE_KEYS.BOARD_HASH, hashStr(appData.boardText));
-        document.getElementById("badge-board").classList.remove("show");
-        document.getElementById("boardReadStatus").textContent = "已讀";
-      }
-    }
-
-    async function loadData(force = false) {
+    async function loadData(force) {
       const btn = document.getElementById("btnRefresh");
       if (btn) btn.textContent = "同步中...";
 
@@ -633,20 +572,40 @@
         try {
           appData = JSON.parse(cached);
           renderAll();
-        } catch {}
+        } catch (e) {}
       }
 
+      // 加上 12 秒逾時保護，避免無限轉圈圈
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+
       try {
-        const res = await fetch(GAS_API_URL + "?t=" + Date.now());
-        const json = await res.json();
+        const res = await fetch(GAS_API_URL + "?t=" + Date.now(), {
+          method: "GET",
+          redirect: "follow",
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        const text = await res.text();
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error("後端回傳格式非 JSON（請確認 Apps Script 部署權限設為「所有人」）");
+        }
+
         appData = json;
         localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify(json));
         renderAll();
       } catch (err) {
+        clearTimeout(timeoutId);
         console.error("同步失敗:", err);
         if (!appData) {
           document.getElementById("calendarContainer").innerHTML =
-            '<div class="empty-state">網路連線異常，無法取得最新資料</div>';
+            '<div class="empty-state">⚠️ 無法取得日曆資料<br><small style="opacity:0.8;">' + escapeHtml(err.message) + '</small><br><br><button type="button" class="btn" id="btnRetryLoad">再試一次</button></div>';
+          const retry = document.getElementById("btnRetryLoad");
+          if (retry) retry.addEventListener("click", () => loadData(true));
         }
       } finally {
         if (btn) btn.textContent = "↻ 重新整理";
@@ -663,14 +622,12 @@
       if (appData.subtitle) {
         document.getElementById("headerSubtitle").textContent = appData.subtitle;
       }
-
       if (appData.docUrl) {
         document.getElementById("linkDoc").href = appData.docUrl;
         document.getElementById("boardOpenExternal").href = appData.docUrl;
       }
       if (appData.calendarId) {
-        document.getElementById("linkCal").href =
-          "https://calendar.google.com/calendar/embed?src=" + encodeURIComponent(appData.calendarId);
+        document.getElementById("linkCal").href = "https://calendar.google.com/calendar/embed?src=" + encodeURIComponent(appData.calendarId);
       }
 
       const urgentBanner = document.getElementById("urgentBanner");
@@ -707,7 +664,7 @@
     }
 
     function renderCalendar(events, daysAhead) {
-      document.getElementById("calendarRangeLabel").textContent = `📅 明天起未來 ${daysAhead} 天事項`;
+      document.getElementById("calendarRangeLabel").textContent = "📅 明天起未來 " + daysAhead + " 天事項";
       const container = document.getElementById("calendarContainer");
       const hiddenList = getHiddenEvents();
       const hiddenIds = new Set(hiddenList.map(item => item.id));
@@ -721,9 +678,9 @@
 
       for (let d = 0; d < Number(daysAhead); d++) {
         const dayDate = new Date(tomorrowStart.getTime() + d * 86400000);
-        const key = `${dayDate.getFullYear()}-${String(dayDate.getMonth() + 1).padStart(2, "0")}-${String(dayDate.getDate()).padStart(2, "0")}`;
+        const key = dayDate.getFullYear() + "-" + String(dayDate.getMonth() + 1).padStart(2, "0") + "-" + String(dayDate.getDate()).padStart(2, "0");
         groups[key] = {
-          label: `${dayDate.getMonth() + 1}/${dayDate.getDate()}（週${weekDays[dayDate.getDay()]}）${d === 0 ? "・明天" : ""}`,
+          label: (dayDate.getMonth() + 1) + "/" + dayDate.getDate() + "（週" + weekDays[dayDate.getDay()] + "）" + (d === 0 ? "・明天" : ""),
           items: []
         };
       }
@@ -731,71 +688,66 @@
       events.forEach(ev => {
         const evId = ev.id || (ev.title + "_" + ev.start);
         if (hiddenIds.has(evId)) return;
-
         const start = new Date(ev.start);
         const end = new Date(ev.end || ev.start);
         if (end <= tomorrowStart || start >= rangeEnd) return;
 
         Object.keys(groups).forEach(key => {
-          const [y, m, day] = key.split("-").map(Number);
-          const dayStart = new Date(y, m - 1, day, 0, 0, 0);
-          const dayEnd = new Date(y, m - 1, day + 1, 0, 0, 0);
+          const parts = key.split("-").map(Number);
+          const dayStart = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0);
+          const dayEnd = new Date(parts[0], parts[1] - 1, parts[2] + 1, 0, 0, 0);
           if (start < dayEnd && end > dayStart) {
-            groups[key].items.push({ ...ev, _uid: evId });
+            groups[key].items.push(Object.assign({}, ev, { _uid: evId }));
           }
         });
       });
 
       const activeDays = Object.values(groups).filter(g => g.items.length > 0);
       if (activeDays.length === 0) {
-        container.innerHTML = `<div class="empty-state">未來 ${daysAhead} 天內沒有排定的班級事項 🎉</div>`;
+        container.innerHTML = '<div class="empty-state">未來 ' + daysAhead + ' 天內沒有排定的班級事項 🎉</div>';
         return;
       }
 
-      container.innerHTML = activeDays.map(g => `
-        <div class="day-group">
-          <div class="day-header">${g.label}</div>
-          ${g.items.map(ev => {
-            const timeStr = ev.allDay ? "全天事項" : formatEventPeriod(ev.start, ev.end);
-            return `
-              <div class="event-card" data-ev-card>
-                <div class="event-top">
-                  <div>
-                    <div class="event-title">${escapeHtml(ev.title)}</div>
-                    <div class="event-time">🕒 ${timeStr}${ev.location ? " ｜ 📍 " + escapeHtml(ev.location) : ""}</div>
-                  </div>
-                  <span style="color:var(--subtext); font-size:0.85em;">▾</span>
-                </div>
-                <div class="event-details">
-                  <div>${ev.description ? escapeHtml(ev.description) : "無詳細說明"}</div>
-                  <div class="event-actions">
-                    <button type="button" class="hide-btn" data-hide-id="${escapeAttr(ev._uid)}" data-hide-title="${escapeAttr(ev.title)}">🙈 個人隱藏此項</button>
-                  </div>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `).join("");
+      container.innerHTML = activeDays.map(g => {
+        const cardsHtml = g.items.map(ev => {
+          const timeStr = ev.allDay ? "全天事項" : formatEventPeriod(ev.start, ev.end);
+          return '<div class="event-card" data-ev-card>' +
+            '<div class="event-top">' +
+              '<div>' +
+                '<div class="event-title">' + escapeHtml(ev.title) + '</div>' +
+                '<div class="event-time">🕒 ' + timeStr + (ev.location ? ' ｜ 📍 ' + escapeHtml(ev.location) : '') + '</div>' +
+              '</div>' +
+              '<span style="color:var(--subtext); font-size:0.85em;">▾</span>' +
+            '</div>' +
+            '<div class="event-details">' +
+              '<div>' + (ev.description ? escapeHtml(ev.description) : '無詳細說明') + '</div>' +
+              '<div class="event-actions">' +
+                '<button type="button" class="hide-btn" data-hide-id="' + escapeAttr(ev._uid) + '" data-hide-title="' + escapeAttr(ev.title) + '">🙈 個人隱藏此項</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+        return '<div class="day-group"><div class="day-header">' + g.label + '</div>' + cardsHtml + '</div>';
+      }).join("");
     }
 
     function formatEventPeriod(startStr, endStr) {
       const s = new Date(startStr);
       const e = new Date(endStr);
-      const fmt = d => `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      const fmt = d => (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
       if (s.toDateString() === e.toDateString()) {
-        return `${String(s.getHours()).padStart(2, "0")}:${String(s.getMinutes()).padStart(2, "0")} - ${String(e.getHours()).padStart(2, "0")}:${String(e.getMinutes()).padStart(2, "0")}`;
+        return String(s.getHours()).padStart(2, "0") + ":" + String(s.getMinutes()).padStart(2, "0") + " - " + String(e.getHours()).padStart(2, "0") + ":" + String(e.getMinutes()).padStart(2, "0");
       }
-      return `${fmt(s)} ～ ${fmt(e)}`;
+      return fmt(s) + " ～ " + fmt(e);
     }
 
     function getHiddenEvents() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.HIDDEN) || "[]"); } catch { return []; }
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.HIDDEN) || "[]"); } catch (e) { return []; }
     }
     function hideEvent(id, title) {
       const list = getHiddenEvents();
       if (!list.some(i => i.id === id)) {
-        list.push({ id, title });
+        list.push({ id: id, title: title });
         localStorage.setItem(STORAGE_KEYS.HIDDEN, JSON.stringify(list));
       }
       renderAll();
@@ -812,16 +764,16 @@
         box.textContent = "目前沒有隱藏任何事項";
         return;
       }
-      box.innerHTML = list.map(item => `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
-          <span>${escapeHtml(item.title)}</span>
-          <button type="button" class="btn-outline" data-unhide-id="${escapeAttr(item.id)}">恢復顯示</button>
-        </div>
-      `).join("");
+      box.innerHTML = list.map(item =>
+        '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">' +
+          '<span>' + escapeHtml(item.title) + '</span>' +
+          '<button type="button" class="btn-outline" data-unhide-id="' + escapeAttr(item.id) + '">恢復顯示</button>' +
+        '</div>'
+      ).join("");
     }
 
     function getNotifs() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTIFS) || "[]"); } catch { return []; }
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTIFS) || "[]"); } catch (e) { return []; }
     }
     function pushLocalNotif(title, body, uniqueKey) {
       const list = getNotifs();
@@ -829,8 +781,8 @@
       list.unshift({
         id: Date.now(),
         key: uniqueKey || String(Date.now()),
-        title,
-        body,
+        title: title,
+        body: body,
         time: new Date().toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }),
         read: false
       });
@@ -838,7 +790,7 @@
       renderNotifications();
     }
     function markAllNotifsRead() {
-      const list = getNotifs().map(n => ({ ...n, read: true }));
+      const list = getNotifs().map(n => Object.assign({}, n, { read: true }));
       localStorage.setItem(STORAGE_KEYS.NOTIFS, JSON.stringify(list));
       renderNotifications();
     }
@@ -858,29 +810,29 @@
         container.innerHTML = '<div class="empty-state">目前沒有新的提醒紀錄</div>';
         return;
       }
-      container.innerHTML = list.map(n => `
-        <div class="notif-item ${n.read ? "" : "unread"}" data-notif-id="${n.id}">
-          <div class="notif-title">${escapeHtml(n.title)}</div>
-          <div class="notif-body">${escapeHtml(n.body)}</div>
-          <div class="notif-time">${n.time}・${n.read ? "已讀" : "未讀（點擊標為已讀）"}</div>
-        </div>
-      `).join("");
+      container.innerHTML = list.map(n =>
+        '<div class="notif-item ' + (n.read ? '' : 'unread') + '" data-notif-id="' + n.id + '">' +
+          '<div class="notif-title">' + escapeHtml(n.title) + '</div>' +
+          '<div class="notif-body">' + escapeHtml(n.body) + '</div>' +
+          '<div class="notif-time">' + n.time + '・' + (n.read ? '已讀' : '未讀（點擊標為已讀）') + '</div>' +
+        '</div>'
+      ).join("");
     }
     function markOneRead(id) {
-      const list = getNotifs().map(n => n.id === Number(id) ? { ...n, read: true } : n);
+      const list = getNotifs().map(n => n.id === Number(id) ? Object.assign({}, n, { read: true }) : n);
       localStorage.setItem(STORAGE_KEYS.NOTIFS, JSON.stringify(list));
       renderNotifications();
     }
 
     function getShortcuts() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.SHORTCUTS) || "[]"); } catch { return []; }
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.SHORTCUTS) || "[]"); } catch (e) { return []; }
     }
     function addCustomShortcut() {
       const name = document.getElementById("newShortcutName").value.trim();
       const url = document.getElementById("newShortcutUrl").value.trim();
       if (!name || !url) return alert("請輸入捷徑名稱與完整網址");
       const list = getShortcuts();
-      list.push({ id: Date.now(), name, url });
+      list.push({ id: Date.now(), name: name, url: url });
       localStorage.setItem(STORAGE_KEYS.SHORTCUTS, JSON.stringify(list));
       document.getElementById("newShortcutName").value = "";
       document.getElementById("newShortcutUrl").value = "";
@@ -903,19 +855,19 @@
         return;
       }
       homeBox.style.display = "block";
-      homeGrid.innerHTML = list.map(s => `
-        <a href="${escapeAttr(s.url)}" target="_blank" rel="noopener" class="quick-btn">
-          <span class="quick-icon">🔗</span>
-          <span>${escapeHtml(s.name)}</span>
-        </a>
-      `).join("");
+      homeGrid.innerHTML = list.map(s =>
+        '<a href="' + escapeAttr(s.url) + '" target="_blank" rel="noopener" class="quick-btn">' +
+          '<span class="quick-icon">🔗</span>' +
+          '<span>' + escapeHtml(s.name) + '</span>' +
+        '</a>'
+      ).join("");
 
-      manageList.innerHTML = list.map(s => `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
-          <span>${escapeHtml(s.name)}</span>
-          <button type="button" class="btn-outline" data-del-shortcut="${s.id}">刪除</button>
-        </div>
-      `).join("");
+      manageList.innerHTML = list.map(s =>
+        '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">' +
+          '<span>' + escapeHtml(s.name) + '</span>' +
+          '<button type="button" class="btn-outline" data-del-shortcut="' + s.id + '">刪除</button>' +
+        '</div>'
+      ).join("");
     }
 
     function showInstallGuide() {
@@ -923,75 +875,93 @@
     }
 
     function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m]));
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
     function escapeAttr(str) {
-      return String(str || "").replace(/"/g, """);
+      return String(str || "").replace(/"/g, "&quot;");
     }
 
-    // 統一事件委派監聽器（確保所有動態與靜態按鈕100%可點擊）
-    document.addEventListener("DOMContentLoaded", () => {
-      // 底部導覽列切換
-      document.querySelectorAll(".nav-item").forEach(btn => {
-        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-      });
+    // 1. 立即綁定所有 UI 操作（不受任何外部 SDK 影響）
+    document.querySelectorAll(".nav-item").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById("btnRefresh").addEventListener("click", () => loadData(true));
+    document.getElementById("btnInstallGuide").addEventListener("click", showInstallGuide);
+    document.getElementById("btnMarkAllRead").addEventListener("click", markAllNotifsRead);
+    document.getElementById("btnAddShortcut").addEventListener("click", addCustomShortcut);
 
-      // 頂部與功能按鈕
-      document.getElementById("btnRefresh").addEventListener("click", () => loadData(true));
-      document.getElementById("btnInstallGuide").addEventListener("click", showInstallGuide);
-      document.getElementById("btnMarkAllRead").addEventListener("click", markAllNotifsRead);
-      document.getElementById("btnAddShortcut").addEventListener("click", addCustomShortcut);
+    ["optNotifyBoard", "optDailyTime", "optNotifyDaily", "optTheme", "optFontSize", "optStartTab"].forEach(id => {
+      document.getElementById(id).addEventListener("change", savePrefs);
+    });
 
-      // 設定頁開關與選單
-      document.getElementById("bgPushToggle").addEventListener("change", (e) => toggleBackgroundPush(e.target));
-      ["optNotifyBoard", "optDailyTime", "optNotifyDaily", "optTheme", "optFontSize", "optStartTab"].forEach(id => {
-        document.getElementById(id).addEventListener("change", savePrefs);
-      });
+    document.body.addEventListener("click", (e) => {
+      const hideBtn = e.target.closest("[data-hide-id]");
+      if (hideBtn) { e.stopPropagation(); hideEvent(hideBtn.dataset.hideId, hideBtn.dataset.hideTitle); return; }
+      const unhideBtn = e.target.closest("[data-unhide-id]");
+      if (unhideBtn) { unhideEvent(unhideBtn.dataset.unhideId); return; }
+      const delBtn = e.target.closest("[data-del-shortcut]");
+      if (delBtn) { deleteShortcut(delBtn.dataset.delShortcut); return; }
+      const notifItem = e.target.closest("[data-notif-id]");
+      if (notifItem) { markOneRead(notifItem.dataset.notifId); return; }
+      const evCard = e.target.closest("[data-ev-card]");
+      if (evCard && !e.target.closest(".event-details")) { evCard.classList.toggle("expanded"); }
+    });
 
-      // 動態列表點擊委派
-      document.body.addEventListener("click", (e) => {
-        const hideBtn = e.target.closest("[data-hide-id]");
-        if (hideBtn) {
-          e.stopPropagation();
-          hideEvent(hideBtn.dataset.hideId, hideBtn.dataset.hideTitle);
-          return;
-        }
-        const unhideBtn = e.target.closest("[data-unhide-id]");
-        if (unhideBtn) {
-          unhideEvent(unhideBtn.dataset.unhideId);
-          return;
-        }
-        const delShortcutBtn = e.target.closest("[data-del-shortcut]");
-        if (delShortcutBtn) {
-          deleteShortcut(delShortcutBtn.dataset.delShortcut);
-          return;
-        }
-        const notifItem = e.target.closest("[data-notif-id]");
-        if (notifItem) {
-          markOneRead(notifItem.dataset.notifId);
-          return;
-        }
-        const evCard = e.target.closest("[data-ev-card]");
-        if (evCard && !e.target.closest(".event-details")) {
-          evCard.classList.toggle("expanded");
-        }
-      });
+    // 2. 初始化介面與抓取資料
+    applyPrefs();
+    renderShortcuts();
+    switchTab(getPrefs().startTab);
+    loadData();
 
-      // 自動解除殘留的舊版根目錄 Service Worker（保留 OneSignal Worker）
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.getRegistrations().then(regs => {
-          for (const reg of regs) {
-            if (!reg.scope.includes("push/onesignal")) {
-              reg.unregister();
-            }
+    // 3. 清除舊版 Service Worker 並非同步載入 OneSignal SDK
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        for (const reg of regs) {
+          if (!reg.scope.includes("push/onesignal")) reg.unregister();
+        }
+      }).catch(() => {});
+    }
+
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    const osScript = document.createElement("script");
+    osScript.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+    osScript.defer = true;
+    document.head.appendChild(osScript);
+
+    OneSignalDeferred.push(async function(OneSignal) {
+      try {
+        await OneSignal.init({
+          appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
+          serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
+          serviceWorkerParam: { scope: "/TYAI5133/push/onesignal/" },
+          allowLocalhostAsSecureOrigin: true
+        });
+        const pushToggle = document.getElementById("bgPushToggle");
+        if (pushToggle) {
+          pushToggle.checked = OneSignal.User.PushSubscription.optedIn;
+          OneSignal.User.PushSubscription.addEventListener("change", (ev) => {
+            pushToggle.checked = ev.current.optedIn;
+          });
+        }
+      } catch (e) { console.warn("OneSignal 初始化略過:", e); }
+    });
+
+    document.getElementById("bgPushToggle").addEventListener("change", (e) => {
+      const checkbox = e.target;
+      OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          if (checkbox.checked) {
+            await OneSignal.Notifications.requestPermission();
+            await OneSignal.User.PushSubscription.optIn();
+          } else {
+            await OneSignal.User.PushSubscription.optOut();
           }
-        }).catch(() => {});
-      }
-
-      applyPrefs();
-      renderShortcuts();
-      switchTab(getPrefs().startTab);
-      loadData();
+          checkbox.checked = OneSignal.User.PushSubscription.optedIn;
+        } catch (err) {
+          checkbox.checked = false;
+          alert("請先透過瀏覽器「加入主畫面」並從桌面圖示開啟 App，再開啟背景自動推播！");
+        }
+      });
     });
   </script>
 </body>
