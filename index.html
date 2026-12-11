@@ -224,7 +224,7 @@
       color: var(--primary);
       font-size: 12px;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 5px 10px;
       border-radius: 8px;
       cursor: pointer;
       white-space: nowrap;
@@ -439,8 +439,15 @@
       padding: 16px;
       margin-bottom: 12px;
     }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
     .setting-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
-    .setting-desc { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .setting-desc { font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+    .setting-row .setting-desc { margin-bottom: 0; }
     .segmented-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -466,6 +473,78 @@
       color: var(--primary);
       box-shadow: 0 1px 3px rgba(0,0,0,0.1);
     }
+
+    /* 開關 Switch 元件 */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--border);
+      transition: 0.25s;
+      border-radius: 999px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      transition: 0.25s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    /* 定時提醒表單 */
+    .sub-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .input-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .custom-input {
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--dark);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .custom-input.full { width: 100%; }
+    .perm-status {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--card-sub);
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
     .hidden-item-row {
       display: flex;
       justify-content: space-between;
@@ -595,6 +674,55 @@
 
   <!-- 分頁四：個人端自定義設定 -->
   <div id="view-settings" style="display:none">
+    <!-- 1. 自定義通知功能 -->
+    <div class="setting-card">
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">🔔 新公告系統通知</div>
+          <div class="setting-desc">當有新的未讀班級公告時，發送系統通知提醒（可隨時開關）</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleBoardNotify" onchange="handleNotifyToggle('boardNotify', this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="sub-panel">
+        <div class="perm-status">
+          <span id="notifyPermLabel">通知權限：檢查中...</span>
+          <button class="btn-mini" onclick="sendTestNotification()">測試通知</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 定時通知提醒功能 -->
+    <div class="setting-card">
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">⏰ 每日定時日程提醒</div>
+          <div class="setting-desc">每天在指定時間自動彙整「明天」的班級行程與作業提醒</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleDailySchedule" onchange="handleNotifyToggle('dailyScheduleEnabled', this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="sub-panel" id="dailySchedulePanel">
+        <div class="input-row">
+          <span>每日提醒時間</span>
+          <input type="time" id="dailyScheduleTime" class="custom-input" value="20:00" onchange="updateDailyScheduleSetting()" />
+        </div>
+        <div class="input-row" style="flex-direction:column;align-items:flex-start;gap:6px">
+          <span>自訂提醒標題前綴</span>
+          <input type="text" id="dailyScheduleNote" class="custom-input full" placeholder="例如：明日課表與作業提醒" onchange="updateDailyScheduleSetting()" />
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)">
+          <span>將自動帶入明天未隱藏的日曆事項</span>
+          <button class="btn-mini" onclick="triggerDailySummaryNotification(true)">立即預覽發送</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 外觀主題 -->
     <div class="setting-card">
       <div class="setting-title">🌓 外觀主題</div>
       <div class="setting-desc">依個人使用習慣切換日夜護眼色彩（僅影響本機畫面）</div>
@@ -605,6 +733,7 @@
       </div>
     </div>
 
+    <!-- 4. 字體大小 -->
     <div class="setting-card">
       <div class="setting-title">🔠 閱讀字體大小</div>
       <div class="setting-desc">調整公告內容與日曆排程的文字大小</div>
@@ -615,6 +744,7 @@
       </div>
     </div>
 
+    <!-- 5. 預設啟動分頁 -->
     <div class="setting-card">
       <div class="setting-title">🚀 預設啟動分頁</div>
       <div class="setting-desc">設定每次開啟 App 時預設顯示的首頁畫面</div>
@@ -624,6 +754,7 @@
       </div>
     </div>
 
+    <!-- 6. 個人隱藏項目管理 -->
     <div class="setting-card">
       <div class="setting-title">🙈 個人隱藏的日曆事項</div>
       <div class="setting-desc">在日曆點擊「👁️」隱藏的非修習課程或已完成事項會列在這裡</div>
@@ -648,7 +779,8 @@
   };
   let currentPage = "board";
   const STORAGE_KEY = "115ee_read_hashes_v6";
-  const PREFS_KEY = "115ee_personal_prefs_v1";
+  const PREFS_KEY = "115ee_personal_prefs_v2";
+  const NOTIFIED_HASHES_KEY = "115ee_notified_hashes_v1";
 
   const PAGE_TITLES = {
     board: "📌 即時公告",
@@ -663,7 +795,12 @@
       fontScale: "1",
       startPage: "board",
       hiddenEvents: [],
-      personalLinks: []
+      personalLinks: [],
+      boardNotify: false,
+      dailyScheduleEnabled: false,
+      dailyScheduleTime: "20:00",
+      dailyScheduleNote: "明日班級事項提醒",
+      lastDailyNotifiedDate: ""
     };
     try {
       return Object.assign(defaults, JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"));
@@ -678,18 +815,22 @@
 
   function applyPrefs() {
     const prefs = getPrefs();
-    // 套用深色/淺色模式
     const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
     const isDark = prefs.theme === "dark" || (prefs.theme === "system" && prefersDark);
     document.body.classList.toggle("dark-mode", isDark);
 
-    // 套用字體倍率
     document.documentElement.style.setProperty("--font-scale", prefs.fontScale || "1");
 
-    // 更新設定頁面按鈕狀態
     document.querySelectorAll("#themeGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.theme));
     document.querySelectorAll("#fontGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === String(prefs.fontScale)));
     document.querySelectorAll("#startPageGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.startPage));
+
+    document.getElementById("toggleBoardNotify").checked = !!prefs.boardNotify;
+    document.getElementById("toggleDailySchedule").checked = !!prefs.dailyScheduleEnabled;
+    document.getElementById("dailyScheduleTime").value = prefs.dailyScheduleTime || "20:00";
+    document.getElementById("dailyScheduleNote").value = prefs.dailyScheduleNote || "明日班級事項提醒";
+    document.getElementById("dailySchedulePanel").style.opacity = prefs.dailyScheduleEnabled ? "1" : "0.55";
+    updateNotifyPermissionUI();
   }
 
   function setPref(key, val) {
@@ -698,6 +839,191 @@
     savePrefs(prefs);
     applyPrefs();
     showToast("個人設定已儲存 ✓");
+  }
+
+  /* 系統通知權限與發送邏輯 */
+  function updateNotifyPermissionUI() {
+    const label = document.getElementById("notifyPermLabel");
+    if (!("Notification" in window)) {
+      label.textContent = "通知權限：此瀏覽器不支援系統通知";
+      return;
+    }
+    const perm = Notification.permission;
+    if (perm === "granted") {
+      label.textContent = "通知權限：✅ 已允許發送通知";
+    } else if (perm === "denied") {
+      label.textContent = "通知權限：❌ 已封鎖（請至瀏覽器設定開啟）";
+    } else {
+      label.textContent = "通知權限：⏳ 尚未授權（開啟開關時將詢問）";
+    }
+  }
+
+  async function requestNotifyPermissionIfNeeded() {
+    if (!("Notification" in window)) {
+      alert("您的瀏覽器目前不支援系統通知功能，建議先將網頁「加入主畫面」後再開啟。");
+      return false;
+    }
+    if (Notification.permission === "granted") return true;
+    if (Notification.permission === "denied") {
+      alert("您先前封鎖了網站通知權限，請到手機瀏覽器的「網站設定 → 通知」中改為允許。");
+      return false;
+    }
+    const result = await Notification.requestPermission();
+    updateNotifyPermissionUI();
+    return result === "granted";
+  }
+
+  async function handleNotifyToggle(key, enabled) {
+    if (enabled) {
+      const granted = await requestNotifyPermissionIfNeeded();
+      if (!granted) {
+        const prefs = getPrefs();
+        prefs[key] = false;
+        savePrefs(prefs);
+        applyPrefs();
+        return;
+      }
+    }
+    setPref(key, enabled);
+    if (key === "dailyScheduleEnabled" && enabled) {
+      checkScheduledNotification();
+    }
+  }
+
+  function updateDailyScheduleSetting() {
+    const prefs = getPrefs();
+    prefs.dailyScheduleTime = document.getElementById("dailyScheduleTime").value || "20:00";
+    prefs.dailyScheduleNote = document.getElementById("dailyScheduleNote").value.trim() || "明日班級事項提醒";
+    // 修改時間後重置今日觸發紀錄，讓新的設定時間仍可正常觸發
+    prefs.lastDailyNotifiedDate = "";
+    savePrefs(prefs);
+    showToast(`定時提醒已設為每天 ${prefs.dailyScheduleTime} ✓`);
+    checkScheduledNotification();
+  }
+
+  async function pushSystemNotification(title, body, tag = "115ee-notify") {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, {
+            body,
+            tag,
+            renotify: true
+          });
+          return;
+        }
+      }
+      new Notification(title, { body, tag });
+    } catch (e) {
+      try {
+        new Notification(title, { body, tag });
+      } catch (err) {}
+    }
+  }
+
+  async function sendTestNotification() {
+    const granted = await requestNotifyPermissionIfNeeded();
+    if (!granted) return;
+    const appTitle = appData.appTitle || "115電子甲";
+    await pushSystemNotification(
+      `🔔 ${appTitle} 通知測試成功`,
+      "您的個人通知功能已正常啟用，有新公告或定時提醒時將會自動通知您！",
+      "115ee-test"
+    );
+    showToast("已發送測試通知！");
+  }
+
+  function checkNewBoardNotifications() {
+    const prefs = getPrefs();
+    if (!prefs.boardNotify || !appData.board || appData.board.length === 0) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+    const readSet = getReadSet();
+    let notifiedSet;
+    try {
+      notifiedSet = new Set(JSON.parse(localStorage.getItem(NOTIFIED_HASHES_KEY) || "[]"));
+    } catch (e) {
+      notifiedSet = new Set();
+    }
+
+    const newItems = appData.board.filter(item => {
+      const h = getItemHash(item);
+      return !readSet.has(h) && !notifiedSet.has(h);
+    });
+
+    if (newItems.length > 0) {
+      newItems.forEach(item => notifiedSet.add(getItemHash(item)));
+      localStorage.setItem(NOTIFIED_HASHES_KEY, JSON.stringify(Array.from(notifiedSet)));
+
+      const appTitle = appData.appTitle || "115電子甲";
+      const first = newItems[0];
+      const title = newItems.length === 1
+        ? `📌 [${first.category}] 新班級公告`
+        : `📌 ${appTitle} 有 ${newItems.length} 則新公告`;
+      const body = newItems.length === 1
+        ? first.content
+        : `${first.category}：${first.content}（點擊查看全部）`;
+
+      pushSystemNotification(title, body, "115ee-board-new");
+    }
+  }
+
+  function getTomorrowEvents() {
+    const prefs = getPrefs();
+    const hiddenSet = new Set(prefs.hiddenEvents || []);
+    const now = new Date();
+    const baseToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+    const tomorrowStart = baseToday.getTime() + 24 * 60 * 60 * 1000;
+    const tomorrowEnd = baseToday.getTime() + 2 * 24 * 60 * 60 * 1000;
+
+    return (appData.calendar || []).filter(ev => {
+      if (hiddenSet.has(ev.title)) return false;
+      if (!ev.startTs || !ev.endTs) return false;
+      return ev.startTs < tomorrowEnd && ev.endTs > tomorrowStart;
+    });
+  }
+
+  async function triggerDailySummaryNotification(isPreview = false) {
+    if (isPreview) {
+      const granted = await requestNotifyPermissionIfNeeded();
+      if (!granted) return;
+    }
+    const prefs = getPrefs();
+    const tomorrowEvents = getTomorrowEvents();
+    const prefix = prefs.dailyScheduleNote || "明日班級事項提醒";
+    const appTitle = appData.appTitle || "115電子甲";
+
+    let body = "明天目前沒有排定班級事項 🎉";
+    if (tomorrowEvents.length > 0) {
+      const titles = tomorrowEvents.map(ev => `• ${ev.title}`).join("\n");
+      body = `明天共有 ${tomorrowEvents.length} 項事項：\n${titles}`;
+    }
+
+    await pushSystemNotification(`⏰ ${appTitle}｜${prefix}`, body, "115ee-daily");
+    if (isPreview) showToast("已發送定時提醒預覽！");
+  }
+
+  function checkScheduledNotification() {
+    const prefs = getPrefs();
+    if (!prefs.dailyScheduleEnabled) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    if (prefs.lastDailyNotifiedDate === todayKey) return;
+
+    const [targetH, targetM] = (prefs.dailyScheduleTime || "20:00").split(":").map(Number);
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const targetMinutes = (targetH || 0) * 60 + (targetM || 0);
+
+    // 到達設定時間後觸發當日提醒（並記錄今天已通知避免重複跳出）
+    if (nowMinutes >= targetMinutes) {
+      prefs.lastDailyNotifiedDate = todayKey;
+      savePrefs(prefs);
+      triggerDailySummaryNotification(false);
+    }
   }
 
   function toggleDrawer(open) {
@@ -718,6 +1044,7 @@
       setTimeout(() => autoMarkBoardAsRead(), 1200);
     }
     if (page === "settings") {
+      applyPrefs();
       renderHiddenEventsManager();
     }
     if (page === "links") {
@@ -857,6 +1184,9 @@
       ? `共 ${appData.board.length} 則公告（${unreadCount} 則新公告）`
       : `共 ${appData.board.length} 則公告`;
     updateAppBadge(unreadCount);
+
+    // 若開啟了新公告通知，在自動已讀前先檢查是否需要跳出系統通知
+    checkNewBoardNotifications();
 
     if (currentPage === "board" && unreadCount > 0) {
       setTimeout(() => autoMarkBoardAsRead(), 1500);
@@ -1056,6 +1386,7 @@
         renderAppMeta();
         renderBoard();
         renderCalendar();
+        checkScheduledNotification();
         if (manual) showToast("已同步最新班級資料！");
       }
     } catch (err) {
@@ -1071,14 +1402,17 @@
   }
 
   function showInstallTip() {
-    alert("📲 安裝到手機桌面教學：\n\n• iPhone (Safari)：點下方「分享」圖示 → 選擇「加入主畫面」\n• Android (Chrome)：點右上角「⋮」選單 → 選擇「加到主畫面」\n\n加入後免重簽永久有效，並支援未讀小紅點！");
+    alert("📲 安裝到手機桌面教學：\n\n• iPhone (Safari)：點下方「分享」圖示 → 選擇「加入主畫面」\n• Android (Chrome)：點右上角「⋮」選單 → 選擇「加到主畫面」\n\n加入後免重簽永久有效，並支援系統通知與未讀小紅點！");
   }
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
-  // 初始化套用個人設定與預設啟動分頁
+  // 每 30 秒檢查一次定時通知時間，每 5 分鐘自動背景同步資料檢查新公告
+  setInterval(checkScheduledNotification, 30 * 1000);
+  setInterval(() => loadData(false), 5 * 60 * 1000);
+
   applyPrefs();
   const initialPage = getPrefs().startPage || "board";
   if (initialPage !== "board") {
