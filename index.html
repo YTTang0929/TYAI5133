@@ -3,966 +3,1423 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="115電子甲" />
   <title>115電子甲｜班級事項中心</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
-
   <style>
     :root {
       --bg: #f1f5f9;
       --card: #ffffff;
-      --text: #0f172a;
-      --subtext: #64748b;
-      --border: #e2e8f0;
+      --card-sub: #f8fafc;
       --primary: #2563eb;
-      --primary-light: #eff6ff;
-      --danger: #ef4444;
-      --danger-bg: #fef2f2;
-      --nav-bg: rgba(255, 255, 255, 0.96);
-      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --primary-soft: #eff6ff;
+      --dark: #0f172a;
+      --muted: #64748b;
+      --red: #ef4444;
+      --border: #e2e8f0;
       --font-scale: 1;
     }
-
-    body.dark {
-      --bg: #0f172a;
+    body.dark-mode {
+      --bg: #0b1120;
       --card: #1e293b;
-      --text: #f8fafc;
-      --subtext: #94a3b8;
+      --card-sub: #0f172a;
+      --primary: #60a5fa;
+      --primary-soft: #172554;
+      --dark: #f1f5f9;
+      --muted: #94a3b8;
+      --red: #f87171;
       --border: #334155;
-      --primary: #3b82f6;
-      --primary-light: rgba(59, 130, 246, 0.16);
-      --danger: #f87171;
-      --danger-bg: rgba(239, 68, 68, 0.15);
-      --nav-bg: rgba(30, 41, 59, 0.96);
-      --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
+      margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
       background: var(--bg);
-      color: var(--text);
-      font-size: calc(16px * var(--font-scale));
-      line-height: 1.55;
-      padding-bottom: 92px;
+      color: var(--dark);
+      padding-bottom: 32px;
+      transition: background 0.2s, color 0.2s;
     }
-
     header {
-      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
       color: #fff;
-      padding: calc(env(safe-area-inset-top, 14px) + 14px) 18px 18px;
+      padding: calc(env(safe-area-inset-top, 14px) + 14px) 16px 14px;
       position: sticky;
       top: 0;
-      z-index: 50;
-      box-shadow: 0 2px 12px rgba(29, 78, 216, 0.22);
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
     }
-    .header-top { display: flex; justify-content: space-between; align-items: center; }
-    .app-title { font-size: 1.28em; font-weight: 800; }
-    .app-subtitle { font-size: 0.84em; opacity: 0.88; margin-top: 2px; }
-    .refresh-btn {
-      background: rgba(255, 255, 255, 0.2);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .btn-menu {
+      position: relative;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
       color: #fff;
-      padding: 6px 12px;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .menu-alert-dot {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 10px;
+      height: 10px;
+      background: var(--red);
+      border: 2px solid #0f172a;
+      border-radius: 50%;
+      display: none;
+    }
+    .title-wrap h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; }
+    .updated-time { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
+    .btn-refresh {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      padding: 7px 12px;
       border-radius: 999px;
-      font-size: 0.82em;
-      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
       cursor: pointer;
     }
 
-    main { max-width: 720px; margin: 0 auto; padding: 14px 14px 24px; }
-
-    .urgent-banner {
+    /* 置頂緊急通知橫幅 */
+    .pinned-banner {
       display: none;
-      background: var(--danger-bg);
-      border: 1.5px solid var(--danger);
-      color: var(--danger);
-      border-radius: 14px;
+      background: linear-gradient(90deg, #fef2f2 0%, #fff1f2 100%);
+      border: 1px solid #fecdd3;
+      border-left: 4px solid var(--red);
+      color: #9f1239;
       padding: 12px 14px;
+      border-radius: 12px;
       margin-bottom: 14px;
-      font-weight: 700;
-      font-size: 0.94em;
+      font-size: calc(14px * var(--font-scale));
+      font-weight: 600;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
-    .urgent-banner.show { display: flex; gap: 10px; align-items: flex-start; }
+    body.dark-mode .pinned-banner {
+      background: #450a0a;
+      border-color: #7f1d1d;
+      color: #fecdd3;
+    }
 
-    .tab-pane { display: none; }
-    .tab-pane.active { display: block; }
-
-    .section-title {
-      font-size: 0.92em;
-      font-weight: 700;
-      color: var(--subtext);
-      margin: 14px 4px 8px;
+    /* 左側摺疊選單與遮罩 */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 40;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 270px;
+      max-width: 80vw;
+      background: var(--card);
+      box-shadow: 4px 0 24px rgba(15, 23, 42, 0.25);
+      transform: translateX(-100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .side-drawer.open { transform: translateX(0); }
+    .drawer-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 22px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 15px;
-      margin-bottom: 12px;
-      box-shadow: var(--shadow);
-    }
-
-    .quick-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .quick-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 8px;
-      text-align: center;
-      text-decoration: none;
-      color: var(--text);
-      font-size: 0.82em;
-      font-weight: 600;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-    }
-    .quick-icon { font-size: 1.45em; }
-
-    .day-group { margin-bottom: 16px; }
-    .day-header {
-      font-size: 0.95em;
-      font-weight: 800;
-      color: var(--primary);
-      padding: 4px 6px 4px 10px;
-      margin-bottom: 8px;
-      border-left: 4px solid var(--primary);
-    }
-    .event-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 13px 14px;
-      margin-bottom: 8px;
-      box-shadow: var(--shadow);
-      cursor: pointer;
-    }
-    .event-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .event-title { font-weight: 700; font-size: 1.02em; }
-    .event-time { font-size: 0.82em; color: var(--primary); font-weight: 600; margin-top: 3px; }
-    .event-details {
-      display: none;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border);
-      font-size: 0.9em;
-      color: var(--subtext);
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .event-card.expanded .event-details { display: block; }
-    .event-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
-    .hide-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--subtext);
-      padding: 4px 10px;
+    .drawer-header h2 { margin: 0; font-size: 17px; }
+    .drawer-header p { margin: 4px 0 0; font-size: 12px; color: #cbd5e1; }
+    .btn-close-drawer {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
       border-radius: 8px;
-      font-size: 0.8em;
+      font-size: 16px;
       cursor: pointer;
     }
+    .drawer-nav { padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--dark);
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .nav-item:hover { background: var(--card-sub); }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); }
+    .nav-label { display: flex; align-items: center; gap: 10px; }
+    .badge-dot {
+      display: inline-block;
+      background: var(--red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .badge-count {
+      display: inline-block;
+      background: var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .drawer-footer {
+      padding: 14px 18px calc(env(safe-area-inset-bottom, 14px) + 10px);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
 
-    .board-content {
+    /* 主內容區 */
+    .container { padding: 16px; max-width: 680px; margin: 0 auto; }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      gap: 8px;
+    }
+    .btn-mini {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .card {
+      position: relative;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+    }
+    .card.unread { border-left: 4px solid var(--red); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .tag {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #e0e7ff;
+      color: #1d4ed8;
+    }
+    .tag-導師 { background: #fef3c7; color: #b45309; }
+    .tag-國文 { background: #fce7f3; color: #be185d; }
+    .tag-英文 { background: #e0f2fe; color: #0369a1; }
+    .tag-數學 { background: #ede9fe; color: #6d28d9; }
+    .tag-物理 { background: #dcfce7; color: #15803d; }
+    .tag-體育 { background: #ffedd5; color: #c2410c; }
+    .tag-健護 { background: #ccfbf1; color: #0f766e; }
+    .new-pill {
+      background: var(--red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .card-body {
+      font-size: calc(15px * var(--font-scale));
+      line-height: 1.55;
       white-space: pre-wrap;
       word-break: break-word;
-      font-size: 0.96em;
-      line-height: 1.7;
     }
-    .board-meta {
-      font-size: 0.8em;
-      color: var(--subtext);
-      margin-bottom: 10px;
-      padding-bottom: 8px;
+    .card-body a { color: var(--primary); text-decoration: underline; }
+    .card-footer { margin-top: 8px; font-size: 12px; color: var(--red); font-weight: 600; }
+
+    /* 每日分組 + 可折疊日程卡片 */
+    .day-group {
+      background: var(--card);
+      border-radius: 14px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+    .day-header {
+      background: var(--card-sub);
+      padding: 11px 16px;
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--dark);
     }
-
-    .notif-item {
-      padding: 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      margin-bottom: 8px;
+    .day-header.tomorrow { background: var(--primary-soft); color: var(--primary); }
+    .day-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--border);
+      color: var(--muted);
+    }
+    .day-header.tomorrow .day-badge { background: var(--primary); color: #fff; }
+    .day-events { padding: 8px 14px; }
+    .ev-accordion {
+      border-bottom: 1px dashed var(--border);
+      padding: 10px 2px;
       cursor: pointer;
     }
-    .notif-item.unread {
-      border-left: 4px solid var(--danger);
-      background: var(--primary-light);
+    .ev-accordion:last-child { border-bottom: none; }
+    .ev-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .notif-title { font-weight: 700; font-size: 0.96em; }
-    .notif-body { font-size: 0.88em; color: var(--subtext); margin-top: 4px; }
-    .notif-time { font-size: 0.76em; color: var(--subtext); margin-top: 6px; }
+    .ev-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .ev-time {
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 2px 7px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .ev-title {
+      font-size: calc(14px * var(--font-scale));
+      font-weight: 600;
+      color: var(--dark);
+      word-break: break-word;
+    }
+    .ev-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ev-hide-btn {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+    .ev-chevron {
+      font-size: 12px;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+      padding: 2px 6px;
+      background: var(--card-sub);
+      border-radius: 6px;
+    }
+    .ev-accordion.open .ev-chevron {
+      transform: rotate(180deg);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .ev-details {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--card-sub);
+      border-left: 3px solid var(--primary);
+      border-radius: 8px;
+      font-size: calc(13px * var(--font-scale));
+      color: var(--dark);
+      line-height: 1.55;
+    }
+    .ev-accordion.open .ev-details { display: block; }
+    .ev-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ev-desc {
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .ev-desc a { color: var(--primary); text-decoration: underline; }
+    .day-empty { padding: 14px 16px; font-size: 13px; color: var(--muted); }
 
+    /* 快捷整合與個人捷徑 */
+    .section-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 16px 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .link-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 480px) {
+      .link-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .link-card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      text-decoration: none;
+      color: var(--dark);
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .link-card span { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .del-personal-link {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      font-size: 11px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    /* 個人設定頁面元件 */
+    .setting-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
     .setting-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--border);
       gap: 12px;
     }
-    .setting-row:last-child { border-bottom: none; }
-    select, input[type="text"], input[type="url"], input[type="time"] {
-      background: var(--bg);
-      color: var(--text);
+    .setting-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .setting-desc { font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+    .setting-row .setting-desc { margin-bottom: 0; }
+    .segmented-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--card-sub);
+      padding: 4px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 7px 10px;
-      font-size: 0.9em;
     }
-    .btn {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-weight: 600;
-      font-size: 0.88em;
-      cursor: pointer;
-    }
-    .btn-outline {
+    .segmented-group.two-cols { grid-template-columns: repeat(2, 1fr); }
+    .seg-btn {
       background: transparent;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 12px;
-      font-size: 0.84em;
+      border: none;
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
       cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
     }
 
-    .switch { position: relative; display: inline-block; width: 48px; height: 26px; flex-shrink: 0; }
+    /* 開關 Switch 元件 */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
-      position: absolute; cursor: pointer; inset: 0;
-      background-color: #cbd5e1; transition: .25s; border-radius: 26px;
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--border);
+      transition: 0.25s;
+      border-radius: 999px;
     }
     .slider:before {
-      position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
-      background-color: white; transition: .25s; border-radius: 50%;
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      transition: 0.25s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
     }
     input:checked + .slider { background-color: var(--primary); }
-    input:checked + .slider:before { transform: translateX(22px); }
+    input:checked + .slider:before { transform: translateX(20px); }
 
-    nav {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: var(--nav-bg);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 4px calc(env(safe-area-inset-bottom, 6px) + 6px);
-      z-index: 9999;
-    }
-    .nav-item {
-      position: relative;
-      background: none;
-      border: none;
-      color: var(--subtext);
+    /* 定時提醒表單 */
+    .sub-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
       display: flex;
       flex-direction: column;
+      gap: 10px;
+    }
+    .input-row {
+      display: flex;
       align-items: center;
-      gap: 3px;
-      font-size: 0.75em;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
       font-weight: 600;
-      padding: 4px 12px;
-      cursor: pointer;
     }
-    .nav-item.active { color: var(--primary); }
-    .nav-icon { font-size: 1.45em; line-height: 1; }
-    .badge {
-      position: absolute;
-      top: 1px; right: 8px;
-      background: var(--danger);
-      color: #fff;
-      font-size: 0.72rem;
-      font-weight: 800;
-      min-width: 17px;
-      height: 17px;
-      padding: 0 4px;
-      border-radius: 999px;
-      display: none;
+    .custom-input {
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--dark);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .custom-input.full { width: 100%; }
+    .perm-status {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--card-sub);
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
+      gap: 8px;
     }
-    .badge.show { display: flex; }
 
-    .empty-state { text-align: center; padding: 36px 16px; color: var(--subtext); font-size: 0.92em; }
-    .loader { text-align: center; padding: 40px 16px; color: var(--subtext); }
+    .hidden-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 13px;
+      gap: 8px;
+    }
+    .hidden-item-row:last-child { border-bottom: none; }
+
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+    .empty { text-align: center; padding: 48px 16px; color: var(--muted); font-size: 14px; }
   </style>
 </head>
 <body>
 
-  <header>
-    <div class="header-top">
-      <div>
-        <div class="app-title" id="headerTitle">115電子甲</div>
-        <div class="app-subtitle" id="headerSubtitle">班級事項與即時公告中心</div>
-      </div>
-      <button type="button" class="refresh-btn" id="btnRefresh">↻ 重新整理</button>
+<!-- 左側摺疊選單遮罩 -->
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+
+<!-- 左側摺疊抽屜選單 -->
+<aside class="side-drawer" id="sideDrawer">
+  <div class="drawer-header">
+    <div>
+      <h2 id="drawerTitle">115電子甲 導覽選單</h2>
+      <p id="drawerSubtitle">班級事項與行程管理中心</p>
     </div>
-  </header>
-
-  <main>
-    <div class="urgent-banner" id="urgentBanner">
-      <span>🚨</span>
-      <div id="urgentText"></div>
-    </div>
-
-    <!-- 分頁 1：近期日曆 -->
-    <section id="tab-calendar" class="tab-pane active">
-      <div class="section-title"><span>⚡ 快捷整合</span></div>
-      <div class="quick-grid">
-        <a id="linkDoc" href="#" target="_blank" rel="noopener" class="quick-btn">
-          <span class="quick-icon">📋</span>
-          <span>Google 即時看板</span>
-        </a>
-        <a id="linkCal" href="https://calendar.google.com" target="_blank" rel="noopener" class="quick-btn">
-          <span class="quick-icon">🗓️</span>
-          <span>班級原始日曆</span>
-        </a>
-        <button type="button" id="btnInstallGuide" class="quick-btn">
-          <span class="quick-icon">📲</span>
-          <span>加入手機主畫面</span>
-        </button>
-      </div>
-
-      <div id="customShortcutsContainer" style="display:none; margin-bottom:14px;">
-        <div class="section-title"><span>⭐ 個人專屬捷徑</span></div>
-        <div class="quick-grid" id="customShortcutsGrid"></div>
-      </div>
-
-      <div class="section-title">
-        <span id="calendarRangeLabel">📅 明日起來臨事項</span>
-        <span id="lastUpdateLabel" style="font-weight:400; font-size:0.86em;"></span>
-      </div>
-      <div id="calendarContainer">
-        <div class="loader">正在同步班級日曆資料...</div>
-      </div>
-    </section>
-
-    <!-- 分頁 2：即時公告 -->
-    <section id="tab-board" class="tab-pane">
-      <div class="section-title">
-        <span>📢 班級即時看板</span>
-        <a id="boardOpenExternal" href="#" target="_blank" rel="noopener" style="color:var(--primary); text-decoration:none; font-size:0.9em;">開啟原文件 ↗</a>
-      </div>
-      <div class="card">
-        <div class="board-meta">
-          <span>自動同步自 Google 文件</span>
-          <span id="boardReadStatus">已讀</span>
-        </div>
-        <div class="board-content" id="boardContent">載入中...</div>
-      </div>
-    </section>
-
-    <!-- 分頁 3：系統通知 -->
-    <section id="tab-notifications" class="tab-pane">
-      <div class="section-title">
-        <span>🔔 系統提醒紀錄</span>
-        <button type="button" class="btn-outline" id="btnMarkAllRead">全部標為已讀</button>
-      </div>
-      <div id="notificationsContainer">
-        <div class="empty-state">目前沒有新的提醒紀錄</div>
-      </div>
-    </section>
-
-    <!-- 分頁 4：個人設定 -->
-    <section id="tab-settings" class="tab-pane">
-      <div class="section-title"><span>🔔 推播與提醒設定</span></div>
-      <div class="card">
-        <div class="setting-row">
-          <div>
-            <div style="font-weight:700;">背景自動推播（免開 App）</div>
-            <div style="font-size:0.82em; color:var(--subtext);">iPhone 需先「加入主畫面」並從桌面開啟才能啟用</div>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="bgPushToggle">
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <div>
-            <div style="font-weight:600;">開啟 App 時提醒新公告</div>
-            <div style="font-size:0.82em; color:var(--subtext);">偵測即時看板更新並寫入通知中心</div>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="optNotifyBoard">
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <div>
-            <div style="font-weight:600;">每日明日事項本地提醒</div>
-            <div style="font-size:0.82em; color:var(--subtext);">設定每日整理明日行程的時間</div>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <input type="time" id="optDailyTime" value="20:00">
-            <label class="switch">
-              <input type="checkbox" id="optNotifyDaily">
-              <span class="slider"></span>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-title"><span>🎨 外觀與啟動偏好</span></div>
-      <div class="card">
-        <div class="setting-row">
-          <div style="font-weight:600;">外觀主題</div>
-          <select id="optTheme">
-            <option value="system">跟隨系統</option>
-            <option value="light">日間亮色</option>
-            <option value="dark">夜間深色</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <div style="font-weight:600;">文字大小</div>
-          <select id="optFontSize">
-            <option value="0.92">較小</option>
-            <option value="1">標準</option>
-            <option value="1.12">放大</option>
-            <option value="1.24">特大</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <div style="font-weight:600;">預設啟動分頁</div>
-          <select id="optStartTab">
-            <option value="calendar">近期日曆</option>
-            <option value="board">即時公告</option>
-            <option value="notifications">系統通知</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="section-title"><span>⭐ 個人專屬捷徑管理</span></div>
-      <div class="card">
-        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-          <input type="text" id="newShortcutName" placeholder="名稱（例：課表）" style="flex:1; min-width:110px;">
-          <input type="url" id="newShortcutUrl" placeholder="網址 https://..." style="flex:2; min-width:150px;">
-          <button type="button" class="btn" id="btnAddShortcut">新增</button>
-        </div>
-        <div id="shortcutManageList"></div>
-      </div>
-
-      <div class="section-title"><span>🙈 已隱藏的日曆事項</span></div>
-      <div class="card">
-        <div id="hiddenEventsList" style="font-size:0.88em; color:var(--subtext);">目前沒有隱藏任何事項</div>
-      </div>
-    </section>
-  </main>
-
-  <nav>
-    <button type="button" class="nav-item active" data-tab="calendar">
-      <span class="nav-icon">📅</span>
-      <span>近期日曆</span>
+    <button class="btn-close-drawer" onclick="toggleDrawer(false)" aria-label="關閉選單">✕</button>
+  </div>
+  <nav class="drawer-nav">
+    <button class="nav-item active" id="nav-board" onclick="selectPage('board')">
+      <span class="nav-label">📌 即時公告</span>
+      <span class="badge-dot" id="unreadBadge" style="display:none">0</span>
     </button>
-    <button type="button" class="nav-item" data-tab="board">
-      <span class="badge" id="badge-board">●</span>
-      <span class="nav-icon">📢</span>
-      <span>即時公告</span>
+    <button class="nav-item" id="nav-calendar" onclick="selectPage('calendar')">
+      <span class="nav-label">📅 近期日曆</span>
+      <span class="badge-count" id="calBadge" style="display:none">7天</span>
     </button>
-    <button type="button" class="nav-item" data-tab="notifications">
-      <span class="badge" id="badge-notif">0</span>
-      <span class="nav-icon">🔔</span>
-      <span>系統通知</span>
+    <button class="nav-item" id="nav-links" onclick="selectPage('links')">
+      <span class="nav-label">🔗 快捷整合</span>
     </button>
-    <button type="button" class="nav-item" data-tab="settings">
-      <span class="nav-icon">⚙️</span>
-      <span>個人設定</span>
+    <button class="nav-item" id="nav-settings" onclick="selectPage('settings')">
+      <span class="nav-label">⚙️ 個人設定</span>
     </button>
   </nav>
+  <div class="drawer-footer" id="drawerFooter">
+    115電子甲 班級專屬系統
+  </div>
+</aside>
 
-  <script>
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzU0YP4vja3LRMBBGiZpafa0QxnhMo-sT-LBRqTjZzxSYOzM15Xeoh0APuEKoYerRz_hg/exec";
+<header>
+  <div class="header-top">
+    <div class="header-left">
+      <button class="btn-menu" onclick="toggleDrawer(true)" aria-label="開啟選單">
+        ☰
+        <span class="menu-alert-dot" id="menuAlertDot"></span>
+      </button>
+      <div class="title-wrap">
+        <h1 id="pageHeaderTitle">📌 即時公告</h1>
+        <div class="updated-time" id="updatedTime">資料連線中...</div>
+      </div>
+    </div>
+    <button class="btn-refresh" onclick="loadData(true)">↻ 重新整理</button>
+  </div>
+</header>
 
-    const STORAGE_KEYS = {
-      PREFS: "tyai5133_prefs_v3",
-      HIDDEN: "tyai5133_hidden_events_v3",
-      BOARD_HASH: "tyai5133_last_board_hash_v3",
-      NOTIFS: "tyai5133_notifications_v3",
-      SHORTCUTS: "tyai5133_shortcuts_v3",
-      CACHE: "tyai5133_data_cache_v3"
+<div class="container">
+  <!-- 由試算表控制的「置頂緊急通知」 -->
+  <div class="pinned-banner" id="pinnedBanner"></div>
+
+  <!-- 分頁一：即時公告 -->
+  <div id="view-board">
+    <div class="toolbar">
+      <span id="boardCount">載入公告中...</span>
+    </div>
+    <div id="boardList"></div>
+  </div>
+
+  <!-- 分頁二：近期日曆（天數由試算表控制） -->
+  <div id="view-calendar" style="display:none">
+    <div class="toolbar">
+      <span id="calRangeLabel">班級日程（點擊展開說明，點 👁️ 可個人隱藏）</span>
+      <button class="btn-mini" id="btnRestoreHidden" onclick="restoreAllHiddenEvents()" style="display:none">恢復隱藏項</button>
+    </div>
+    <div id="calendarList"></div>
+  </div>
+
+  <!-- 分頁三：快捷整合入口 -->
+  <div id="view-links" style="display:none">
+    <div class="section-label" style="margin-top:0">班級官方入口</div>
+    <div class="link-grid">
+      <a class="link-card" id="docLinkBtn" href="https://docs.google.com/document/d/13tRXbiynGTa4F4qfNd0YDsmzGnJNppXmiQk_uNpHW7Q/edit" target="_blank">
+        📄 Google 即時看板
+        <span>開啟原始文件編輯或檢視</span>
+      </a>
+      <a class="link-card" href="https://accounts.google.com/ServiceLogin?service=cl&amp;passive=1209600&amp;continue=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei&amp;followup=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei" target="_blank">
+        📅 Google 班級原始日曆
+        <span>開啟完整月曆檢視所有排程</span>
+      </a>
+      <div class="link-card" onclick="showInstallTip()" style="cursor:pointer">
+        📲 加入手機主畫面
+        <span>免重簽！一鍵安裝成桌面 App</span>
+      </div>
+    </div>
+
+    <div class="section-label">
+      <span>我的個人專屬捷徑（僅儲存在本機）</span>
+      <button class="btn-mini" onclick="addPersonalLink()">＋ 新增連結</button>
+    </div>
+    <div class="link-grid" id="personalLinksGrid"></div>
+  </div>
+
+  <!-- 分頁四：個人端自定義設定 -->
+  <div id="view-settings" style="display:none">
+    <!-- 1. 自定義通知功能 -->
+    <div class="setting-card">
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">🔔 新公告系統通知</div>
+          <div class="setting-desc">當有新的未讀班級公告時，發送系統通知提醒（可隨時開關）</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleBoardNotify" onchange="handleNotifyToggle('boardNotify', this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="sub-panel">
+        <div class="perm-status">
+          <span id="notifyPermLabel">通知權限：檢查中...</span>
+          <button class="btn-mini" onclick="sendTestNotification()">測試通知</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 定時通知提醒功能 -->
+    <div class="setting-card">
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">⏰ 每日定時日程提醒</div>
+          <div class="setting-desc">每天在指定時間自動彙整「明天」的班級行程與作業提醒</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleDailySchedule" onchange="handleNotifyToggle('dailyScheduleEnabled', this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="sub-panel" id="dailySchedulePanel">
+        <div class="input-row">
+          <span>每日提醒時間</span>
+          <input type="time" id="dailyScheduleTime" class="custom-input" value="20:00" onchange="updateDailyScheduleSetting()" />
+        </div>
+        <div class="input-row" style="flex-direction:column;align-items:flex-start;gap:6px">
+          <span>自訂提醒標題前綴</span>
+          <input type="text" id="dailyScheduleNote" class="custom-input full" placeholder="例如：明日課表與作業提醒" onchange="updateDailyScheduleSetting()" />
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)">
+          <span>將自動帶入明天未隱藏的日曆事項</span>
+          <button class="btn-mini" onclick="triggerDailySummaryNotification(true)">立即預覽發送</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 外觀主題 -->
+    <div class="setting-card">
+      <div class="setting-title">🌓 外觀主題</div>
+      <div class="setting-desc">依個人使用習慣切換日夜護眼色彩（僅影響本機畫面）</div>
+      <div class="segmented-group" id="themeGroup">
+        <button class="seg-btn" data-val="light" onclick="setPref('theme', 'light')">☀️ 淺色</button>
+        <button class="seg-btn" data-val="dark" onclick="setPref('theme', 'dark')">🌙 深色</button>
+        <button class="seg-btn" data-val="system" onclick="setPref('theme', 'system')">📱 跟隨系統</button>
+      </div>
+    </div>
+
+    <!-- 4. 字體大小 -->
+    <div class="setting-card">
+      <div class="setting-title">🔠 閱讀字體大小</div>
+      <div class="setting-desc">調整公告內容與日曆排程的文字大小</div>
+      <div class="segmented-group" id="fontGroup">
+        <button class="seg-btn" data-val="1" onclick="setPref('fontScale', '1')">標準</button>
+        <button class="seg-btn" data-val="1.15" onclick="setPref('fontScale', '1.15')">偏大</button>
+        <button class="seg-btn" data-val="1.3" onclick="setPref('fontScale', '1.3')">特大</button>
+      </div>
+    </div>
+
+    <!-- 5. 預設啟動分頁 -->
+    <div class="setting-card">
+      <div class="setting-title">🚀 預設啟動分頁</div>
+      <div class="setting-desc">設定每次開啟 App 時預設顯示的首頁畫面</div>
+      <div class="segmented-group two-cols" id="startPageGroup">
+        <button class="seg-btn" data-val="board" onclick="setPref('startPage', 'board')">📌 即時公告</button>
+        <button class="seg-btn" data-val="calendar" onclick="setPref('startPage', 'calendar')">📅 近期日曆</button>
+      </div>
+    </div>
+
+    <!-- 6. 個人隱藏項目管理 -->
+    <div class="setting-card">
+      <div class="setting-title">🙈 個人隱藏的日曆事項</div>
+      <div class="setting-desc">在日曆點擊「👁️」隱藏的非修習課程或已完成事項會列在這裡</div>
+      <div id="hiddenEventsList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbzU0YP4vja3LRMBBGiZpafa0QxnhMo-sT-LBRqTjZzxSYOzM15Xeoh0APuEKoYerRz_hg/exec";
+
+  let appData = {
+    appTitle: "115電子甲",
+    appSubtitle: "班級事項與行程管理中心",
+    pinnedNotice: "",
+    calendarDays: 7,
+    board: [],
+    calendar: [],
+    docUrl: ""
+  };
+  let currentPage = "board";
+  const STORAGE_KEY = "115ee_read_hashes_v6";
+  const PREFS_KEY = "115ee_personal_prefs_v2";
+  const NOTIFIED_HASHES_KEY = "115ee_notified_hashes_v1";
+
+  const PAGE_TITLES = {
+    board: "📌 即時公告",
+    calendar: "📅 近期日曆",
+    links: "🔗 快捷整合",
+    settings: "⚙️ 個人設定"
+  };
+
+  function getPrefs() {
+    const defaults = {
+      theme: "system",
+      fontScale: "1",
+      startPage: "board",
+      hiddenEvents: [],
+      personalLinks: [],
+      boardNotify: false,
+      dailyScheduleEnabled: false,
+      dailyScheduleTime: "20:00",
+      dailyScheduleNote: "明日班級事項提醒",
+      lastDailyNotifiedDate: ""
     };
-
-    let appData = null;
-
-    function switchTab(tabId) {
-      document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
-      document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
-      const pane = document.getElementById("tab-" + tabId);
-      const navBtn = document.querySelector('.nav-item[data-tab="' + tabId + '"]');
-      if (pane) pane.classList.add("active");
-      if (navBtn) navBtn.classList.add("active");
-
-      if (tabId === "board" && appData && appData.boardText) {
-        localStorage.setItem(STORAGE_KEYS.BOARD_HASH, hashStr(appData.boardText));
-        document.getElementById("badge-board").classList.remove("show");
-        document.getElementById("boardReadStatus").textContent = "已讀";
-      }
+    try {
+      return Object.assign(defaults, JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"));
+    } catch (e) {
+      return defaults;
     }
+  }
 
-    function hashStr(str) {
-      let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = ((hash << 5) - hash) + str.charCodeAt(i);
-        hash |= 0;
-      }
-      return String(hash);
-    }
+  function savePrefs(prefs) {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  }
 
-    function getPrefs() {
-      const defaults = { theme: "system", fontSize: "1", startTab: "calendar", notifyBoard: true, notifyDaily: true, dailyTime: "20:00" };
-      try { return Object.assign({}, defaults, JSON.parse(localStorage.getItem(STORAGE_KEYS.PREFS) || "{}")); } catch (e) { return defaults; }
-    }
+  function applyPrefs() {
+    const prefs = getPrefs();
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const isDark = prefs.theme === "dark" || (prefs.theme === "system" && prefersDark);
+    document.body.classList.toggle("dark-mode", isDark);
 
-    function applyPrefs() {
-      const p = getPrefs();
-      document.getElementById("optTheme").value = p.theme;
-      document.getElementById("optFontSize").value = p.fontSize;
-      document.getElementById("optStartTab").value = p.startTab;
-      document.getElementById("optNotifyBoard").checked = p.notifyBoard;
-      document.getElementById("optNotifyDaily").checked = p.notifyDaily;
-      document.getElementById("optDailyTime").value = p.dailyTime;
-      document.documentElement.style.setProperty("--font-scale", p.fontSize);
+    document.documentElement.style.setProperty("--font-scale", prefs.fontScale || "1");
 
-      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      if (p.theme === "dark" || (p.theme === "system" && prefersDark)) {
-        document.body.classList.add("dark");
-      } else {
-        document.body.classList.remove("dark");
-      }
-    }
+    document.querySelectorAll("#themeGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.theme));
+    document.querySelectorAll("#fontGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === String(prefs.fontScale)));
+    document.querySelectorAll("#startPageGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.startPage));
 
-    function savePrefs() {
-      const p = {
-        theme: document.getElementById("optTheme").value,
-        fontSize: document.getElementById("optFontSize").value,
-        startTab: document.getElementById("optStartTab").value,
-        notifyBoard: document.getElementById("optNotifyBoard").checked,
-        notifyDaily: document.getElementById("optNotifyDaily").checked,
-        dailyTime: document.getElementById("optDailyTime").value
-      };
-      localStorage.setItem(STORAGE_KEYS.PREFS, JSON.stringify(p));
-      applyPrefs();
-    }
+    document.getElementById("toggleBoardNotify").checked = !!prefs.boardNotify;
+    document.getElementById("toggleDailySchedule").checked = !!prefs.dailyScheduleEnabled;
+    document.getElementById("dailyScheduleTime").value = prefs.dailyScheduleTime || "20:00";
+    document.getElementById("dailyScheduleNote").value = prefs.dailyScheduleNote || "明日班級事項提醒";
+    document.getElementById("dailySchedulePanel").style.opacity = prefs.dailyScheduleEnabled ? "1" : "0.55";
+    updateNotifyPermissionUI();
+  }
 
-    async function loadData(force) {
-      const btn = document.getElementById("btnRefresh");
-      if (btn) btn.textContent = "同步中...";
-
-      const cached = localStorage.getItem(STORAGE_KEYS.CACHE);
-      if (cached && !force) {
-        try {
-          appData = JSON.parse(cached);
-          renderAll();
-        } catch (e) {}
-      }
-
-      // 加上 12 秒逾時保護，避免無限轉圈圈
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
-
-      try {
-        const res = await fetch(GAS_API_URL + "?t=" + Date.now(), {
-          method: "GET",
-          redirect: "follow",
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-
-        const text = await res.text();
-        let json;
-        try {
-          json = JSON.parse(text);
-        } catch (parseErr) {
-          throw new Error("後端回傳格式非 JSON（請確認 Apps Script 部署權限設為「所有人」）");
-        }
-
-        appData = json;
-        localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify(json));
-        renderAll();
-      } catch (err) {
-        clearTimeout(timeoutId);
-        console.error("同步失敗:", err);
-        if (!appData) {
-          document.getElementById("calendarContainer").innerHTML =
-            '<div class="empty-state">⚠️ 無法取得日曆資料<br><small style="opacity:0.8;">' + escapeHtml(err.message) + '</small><br><br><button type="button" class="btn" id="btnRetryLoad">再試一次</button></div>';
-          const retry = document.getElementById("btnRetryLoad");
-          if (retry) retry.addEventListener("click", () => loadData(true));
-        }
-      } finally {
-        if (btn) btn.textContent = "↻ 重新整理";
-      }
-    }
-
-    function renderAll() {
-      if (!appData) return;
-
-      if (appData.title) {
-        document.getElementById("headerTitle").textContent = appData.title;
-        document.title = appData.title + "｜班級事項中心";
-      }
-      if (appData.subtitle) {
-        document.getElementById("headerSubtitle").textContent = appData.subtitle;
-      }
-      if (appData.docUrl) {
-        document.getElementById("linkDoc").href = appData.docUrl;
-        document.getElementById("boardOpenExternal").href = appData.docUrl;
-      }
-      if (appData.calendarId) {
-        document.getElementById("linkCal").href = "https://calendar.google.com/calendar/embed?src=" + encodeURIComponent(appData.calendarId);
-      }
-
-      const urgentBanner = document.getElementById("urgentBanner");
-      if (appData.urgentNotice && appData.urgentNotice.trim() !== "") {
-        document.getElementById("urgentText").textContent = appData.urgentNotice;
-        urgentBanner.classList.add("show");
-      } else {
-        urgentBanner.classList.remove("show");
-      }
-
-      const boardText = appData.boardText || "目前沒有即時公告內容。";
-      document.getElementById("boardContent").textContent = boardText;
-      const currentHash = hashStr(boardText);
-      const savedHash = localStorage.getItem(STORAGE_KEYS.BOARD_HASH);
-      const isBoardActive = document.getElementById("tab-board").classList.contains("active");
-
-      if (savedHash && savedHash !== currentHash && !isBoardActive) {
-        document.getElementById("badge-board").classList.add("show");
-        document.getElementById("boardReadStatus").textContent = "未讀更新";
-        if (getPrefs().notifyBoard) {
-          pushLocalNotif("📢 即時公告已更新", boardText.split("\n")[0].slice(0, 50), "board_" + currentHash);
-        }
-      } else {
-        localStorage.setItem(STORAGE_KEYS.BOARD_HASH, currentHash);
-        document.getElementById("badge-board").classList.remove("show");
-        document.getElementById("boardReadStatus").textContent = "已讀";
-      }
-
-      renderCalendar(appData.events || [], appData.daysAhead || 7);
-      renderNotifications();
-      renderHiddenEvents();
-      document.getElementById("lastUpdateLabel").textContent =
-        "更新於 " + new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
-    }
-
-    function renderCalendar(events, daysAhead) {
-      document.getElementById("calendarRangeLabel").textContent = "📅 明天起未來 " + daysAhead + " 天事項";
-      const container = document.getElementById("calendarContainer");
-      const hiddenList = getHiddenEvents();
-      const hiddenIds = new Set(hiddenList.map(item => item.id));
-
-      const now = new Date();
-      const tomorrowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
-      const rangeEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1 + Number(daysAhead), 0, 0, 0);
-
-      const groups = {};
-      const weekDays = ["日", "一", "二", "三", "四", "五", "六"];
-
-      for (let d = 0; d < Number(daysAhead); d++) {
-        const dayDate = new Date(tomorrowStart.getTime() + d * 86400000);
-        const key = dayDate.getFullYear() + "-" + String(dayDate.getMonth() + 1).padStart(2, "0") + "-" + String(dayDate.getDate()).padStart(2, "0");
-        groups[key] = {
-          label: (dayDate.getMonth() + 1) + "/" + dayDate.getDate() + "（週" + weekDays[dayDate.getDay()] + "）" + (d === 0 ? "・明天" : ""),
-          items: []
-        };
-      }
-
-      events.forEach(ev => {
-        const evId = ev.id || (ev.title + "_" + ev.start);
-        if (hiddenIds.has(evId)) return;
-        const start = new Date(ev.start);
-        const end = new Date(ev.end || ev.start);
-        if (end <= tomorrowStart || start >= rangeEnd) return;
-
-        Object.keys(groups).forEach(key => {
-          const parts = key.split("-").map(Number);
-          const dayStart = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0);
-          const dayEnd = new Date(parts[0], parts[1] - 1, parts[2] + 1, 0, 0, 0);
-          if (start < dayEnd && end > dayStart) {
-            groups[key].items.push(Object.assign({}, ev, { _uid: evId }));
-          }
-        });
-      });
-
-      const activeDays = Object.values(groups).filter(g => g.items.length > 0);
-      if (activeDays.length === 0) {
-        container.innerHTML = '<div class="empty-state">未來 ' + daysAhead + ' 天內沒有排定的班級事項 🎉</div>';
-        return;
-      }
-
-      container.innerHTML = activeDays.map(g => {
-        const cardsHtml = g.items.map(ev => {
-          const timeStr = ev.allDay ? "全天事項" : formatEventPeriod(ev.start, ev.end);
-          return '<div class="event-card" data-ev-card>' +
-            '<div class="event-top">' +
-              '<div>' +
-                '<div class="event-title">' + escapeHtml(ev.title) + '</div>' +
-                '<div class="event-time">🕒 ' + timeStr + (ev.location ? ' ｜ 📍 ' + escapeHtml(ev.location) : '') + '</div>' +
-              '</div>' +
-              '<span style="color:var(--subtext); font-size:0.85em;">▾</span>' +
-            '</div>' +
-            '<div class="event-details">' +
-              '<div>' + (ev.description ? escapeHtml(ev.description) : '無詳細說明') + '</div>' +
-              '<div class="event-actions">' +
-                '<button type="button" class="hide-btn" data-hide-id="' + escapeAttr(ev._uid) + '" data-hide-title="' + escapeAttr(ev.title) + '">🙈 個人隱藏此項</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>';
-        }).join("");
-        return '<div class="day-group"><div class="day-header">' + g.label + '</div>' + cardsHtml + '</div>';
-      }).join("");
-    }
-
-    function formatEventPeriod(startStr, endStr) {
-      const s = new Date(startStr);
-      const e = new Date(endStr);
-      const fmt = d => (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-      if (s.toDateString() === e.toDateString()) {
-        return String(s.getHours()).padStart(2, "0") + ":" + String(s.getMinutes()).padStart(2, "0") + " - " + String(e.getHours()).padStart(2, "0") + ":" + String(e.getMinutes()).padStart(2, "0");
-      }
-      return fmt(s) + " ～ " + fmt(e);
-    }
-
-    function getHiddenEvents() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.HIDDEN) || "[]"); } catch (e) { return []; }
-    }
-    function hideEvent(id, title) {
-      const list = getHiddenEvents();
-      if (!list.some(i => i.id === id)) {
-        list.push({ id: id, title: title });
-        localStorage.setItem(STORAGE_KEYS.HIDDEN, JSON.stringify(list));
-      }
-      renderAll();
-    }
-    function unhideEvent(id) {
-      const list = getHiddenEvents().filter(i => i.id !== id);
-      localStorage.setItem(STORAGE_KEYS.HIDDEN, JSON.stringify(list));
-      renderAll();
-    }
-    function renderHiddenEvents() {
-      const list = getHiddenEvents();
-      const box = document.getElementById("hiddenEventsList");
-      if (list.length === 0) {
-        box.textContent = "目前沒有隱藏任何事項";
-        return;
-      }
-      box.innerHTML = list.map(item =>
-        '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">' +
-          '<span>' + escapeHtml(item.title) + '</span>' +
-          '<button type="button" class="btn-outline" data-unhide-id="' + escapeAttr(item.id) + '">恢復顯示</button>' +
-        '</div>'
-      ).join("");
-    }
-
-    function getNotifs() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTIFS) || "[]"); } catch (e) { return []; }
-    }
-    function pushLocalNotif(title, body, uniqueKey) {
-      const list = getNotifs();
-      if (uniqueKey && list.some(n => n.key === uniqueKey)) return;
-      list.unshift({
-        id: Date.now(),
-        key: uniqueKey || String(Date.now()),
-        title: title,
-        body: body,
-        time: new Date().toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }),
-        read: false
-      });
-      localStorage.setItem(STORAGE_KEYS.NOTIFS, JSON.stringify(list.slice(0, 30)));
-      renderNotifications();
-    }
-    function markAllNotifsRead() {
-      const list = getNotifs().map(n => Object.assign({}, n, { read: true }));
-      localStorage.setItem(STORAGE_KEYS.NOTIFS, JSON.stringify(list));
-      renderNotifications();
-    }
-    function renderNotifications() {
-      const list = getNotifs();
-      const unreadCount = list.filter(n => !n.read).length;
-      const badge = document.getElementById("badge-notif");
-      if (unreadCount > 0) {
-        badge.textContent = unreadCount;
-        badge.classList.add("show");
-      } else {
-        badge.classList.remove("show");
-      }
-
-      const container = document.getElementById("notificationsContainer");
-      if (list.length === 0) {
-        container.innerHTML = '<div class="empty-state">目前沒有新的提醒紀錄</div>';
-        return;
-      }
-      container.innerHTML = list.map(n =>
-        '<div class="notif-item ' + (n.read ? '' : 'unread') + '" data-notif-id="' + n.id + '">' +
-          '<div class="notif-title">' + escapeHtml(n.title) + '</div>' +
-          '<div class="notif-body">' + escapeHtml(n.body) + '</div>' +
-          '<div class="notif-time">' + n.time + '・' + (n.read ? '已讀' : '未讀（點擊標為已讀）') + '</div>' +
-        '</div>'
-      ).join("");
-    }
-    function markOneRead(id) {
-      const list = getNotifs().map(n => n.id === Number(id) ? Object.assign({}, n, { read: true }) : n);
-      localStorage.setItem(STORAGE_KEYS.NOTIFS, JSON.stringify(list));
-      renderNotifications();
-    }
-
-    function getShortcuts() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.SHORTCUTS) || "[]"); } catch (e) { return []; }
-    }
-    function addCustomShortcut() {
-      const name = document.getElementById("newShortcutName").value.trim();
-      const url = document.getElementById("newShortcutUrl").value.trim();
-      if (!name || !url) return alert("請輸入捷徑名稱與完整網址");
-      const list = getShortcuts();
-      list.push({ id: Date.now(), name: name, url: url });
-      localStorage.setItem(STORAGE_KEYS.SHORTCUTS, JSON.stringify(list));
-      document.getElementById("newShortcutName").value = "";
-      document.getElementById("newShortcutUrl").value = "";
-      renderShortcuts();
-    }
-    function deleteShortcut(id) {
-      const list = getShortcuts().filter(s => s.id !== Number(id));
-      localStorage.setItem(STORAGE_KEYS.SHORTCUTS, JSON.stringify(list));
-      renderShortcuts();
-    }
-    function renderShortcuts() {
-      const list = getShortcuts();
-      const homeBox = document.getElementById("customShortcutsContainer");
-      const homeGrid = document.getElementById("customShortcutsGrid");
-      const manageList = document.getElementById("shortcutManageList");
-
-      if (list.length === 0) {
-        homeBox.style.display = "none";
-        manageList.innerHTML = '<div style="font-size:0.86em; color:var(--subtext);">尚未新增個人捷徑</div>';
-        return;
-      }
-      homeBox.style.display = "block";
-      homeGrid.innerHTML = list.map(s =>
-        '<a href="' + escapeAttr(s.url) + '" target="_blank" rel="noopener" class="quick-btn">' +
-          '<span class="quick-icon">🔗</span>' +
-          '<span>' + escapeHtml(s.name) + '</span>' +
-        '</a>'
-      ).join("");
-
-      manageList.innerHTML = list.map(s =>
-        '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">' +
-          '<span>' + escapeHtml(s.name) + '</span>' +
-          '<button type="button" class="btn-outline" data-del-shortcut="' + s.id + '">刪除</button>' +
-        '</div>'
-      ).join("");
-    }
-
-    function showInstallGuide() {
-      alert("📲 安裝到手機主畫面步驟：\n\n• iPhone (Safari)：點擊下方「分享 ⬆️」圖示 → 選擇「加入主畫面」→ 從桌面圖示開啟即可開啟背景推播。\n• Android (Chrome)：點擊右上角「⋮」選單 → 選擇「安裝應用程式」或「加到主畫面」。");
-    }
-
-    function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-    }
-    function escapeAttr(str) {
-      return String(str || "").replace(/"/g, "&quot;");
-    }
-
-    // 1. 立即綁定所有 UI 操作（不受任何外部 SDK 影響）
-    document.querySelectorAll(".nav-item").forEach(btn => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
-    document.getElementById("btnRefresh").addEventListener("click", () => loadData(true));
-    document.getElementById("btnInstallGuide").addEventListener("click", showInstallGuide);
-    document.getElementById("btnMarkAllRead").addEventListener("click", markAllNotifsRead);
-    document.getElementById("btnAddShortcut").addEventListener("click", addCustomShortcut);
-
-    ["optNotifyBoard", "optDailyTime", "optNotifyDaily", "optTheme", "optFontSize", "optStartTab"].forEach(id => {
-      document.getElementById(id).addEventListener("change", savePrefs);
-    });
-
-    document.body.addEventListener("click", (e) => {
-      const hideBtn = e.target.closest("[data-hide-id]");
-      if (hideBtn) { e.stopPropagation(); hideEvent(hideBtn.dataset.hideId, hideBtn.dataset.hideTitle); return; }
-      const unhideBtn = e.target.closest("[data-unhide-id]");
-      if (unhideBtn) { unhideEvent(unhideBtn.dataset.unhideId); return; }
-      const delBtn = e.target.closest("[data-del-shortcut]");
-      if (delBtn) { deleteShortcut(delBtn.dataset.delShortcut); return; }
-      const notifItem = e.target.closest("[data-notif-id]");
-      if (notifItem) { markOneRead(notifItem.dataset.notifId); return; }
-      const evCard = e.target.closest("[data-ev-card]");
-      if (evCard && !e.target.closest(".event-details")) { evCard.classList.toggle("expanded"); }
-    });
-
-    // 2. 初始化介面與抓取資料
+  function setPref(key, val) {
+    const prefs = getPrefs();
+    prefs[key] = val;
+    savePrefs(prefs);
     applyPrefs();
-    renderShortcuts();
-    switchTab(getPrefs().startTab);
-    loadData();
+    showToast("個人設定已儲存 ✓");
+  }
 
-    // 3. 清除舊版 Service Worker 並非同步載入 OneSignal SDK
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.getRegistrations().then(regs => {
-        for (const reg of regs) {
-          if (!reg.scope.includes("push/onesignal")) reg.unregister();
+  /* 系統通知權限與發送邏輯 */
+  function updateNotifyPermissionUI() {
+    const label = document.getElementById("notifyPermLabel");
+    if (!("Notification" in window)) {
+      label.textContent = "通知權限：此瀏覽器不支援系統通知";
+      return;
+    }
+    const perm = Notification.permission;
+    if (perm === "granted") {
+      label.textContent = "通知權限：✅ 已允許發送通知";
+    } else if (perm === "denied") {
+      label.textContent = "通知權限：❌ 已封鎖（請至瀏覽器設定開啟）";
+    } else {
+      label.textContent = "通知權限：⏳ 尚未授權（開啟開關時將詢問）";
+    }
+  }
+
+  async function requestNotifyPermissionIfNeeded() {
+    if (!("Notification" in window)) {
+      alert("您的瀏覽器目前不支援系統通知功能，建議先將網頁「加入主畫面」後再開啟。");
+      return false;
+    }
+    if (Notification.permission === "granted") return true;
+    if (Notification.permission === "denied") {
+      alert("您先前封鎖了網站通知權限，請到手機瀏覽器的「網站設定 → 通知」中改為允許。");
+      return false;
+    }
+    const result = await Notification.requestPermission();
+    updateNotifyPermissionUI();
+    return result === "granted";
+  }
+
+  async function handleNotifyToggle(key, enabled) {
+    if (enabled) {
+      const granted = await requestNotifyPermissionIfNeeded();
+      if (!granted) {
+        const prefs = getPrefs();
+        prefs[key] = false;
+        savePrefs(prefs);
+        applyPrefs();
+        return;
+      }
+    }
+    setPref(key, enabled);
+    if (key === "dailyScheduleEnabled" && enabled) {
+      checkScheduledNotification();
+    }
+  }
+
+  function updateDailyScheduleSetting() {
+    const prefs = getPrefs();
+    prefs.dailyScheduleTime = document.getElementById("dailyScheduleTime").value || "20:00";
+    prefs.dailyScheduleNote = document.getElementById("dailyScheduleNote").value.trim() || "明日班級事項提醒";
+    // 修改時間後重置今日觸發紀錄，讓新的設定時間仍可正常觸發
+    prefs.lastDailyNotifiedDate = "";
+    savePrefs(prefs);
+    showToast(`定時提醒已設為每天 ${prefs.dailyScheduleTime} ✓`);
+    checkScheduledNotification();
+  }
+
+  async function pushSystemNotification(title, body, tag = "115ee-notify") {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, {
+            body,
+            tag,
+            renotify: true
+          });
+          return;
         }
-      }).catch(() => {});
+      }
+      new Notification(title, { body, tag });
+    } catch (e) {
+      try {
+        new Notification(title, { body, tag });
+      } catch (err) {}
+    }
+  }
+
+  async function sendTestNotification() {
+    const granted = await requestNotifyPermissionIfNeeded();
+    if (!granted) return;
+    const appTitle = appData.appTitle || "115電子甲";
+    await pushSystemNotification(
+      `🔔 ${appTitle} 通知測試成功`,
+      "您的個人通知功能已正常啟用，有新公告或定時提醒時將會自動通知您！",
+      "115ee-test"
+    );
+    showToast("已發送測試通知！");
+  }
+
+  function checkNewBoardNotifications() {
+    const prefs = getPrefs();
+    if (!prefs.boardNotify || !appData.board || appData.board.length === 0) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+    const readSet = getReadSet();
+    let notifiedSet;
+    try {
+      notifiedSet = new Set(JSON.parse(localStorage.getItem(NOTIFIED_HASHES_KEY) || "[]"));
+    } catch (e) {
+      notifiedSet = new Set();
     }
 
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    const osScript = document.createElement("script");
-    osScript.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
-    osScript.defer = true;
-    document.head.appendChild(osScript);
-
-    OneSignalDeferred.push(async function(OneSignal) {
-      try {
-        await OneSignal.init({
-          appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
-          serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
-          serviceWorkerParam: { scope: "/TYAI5133/push/onesignal/" },
-          allowLocalhostAsSecureOrigin: true
-        });
-        const pushToggle = document.getElementById("bgPushToggle");
-        if (pushToggle) {
-          pushToggle.checked = OneSignal.User.PushSubscription.optedIn;
-          OneSignal.User.PushSubscription.addEventListener("change", (ev) => {
-            pushToggle.checked = ev.current.optedIn;
-          });
-        }
-      } catch (e) { console.warn("OneSignal 初始化略過:", e); }
+    const newItems = appData.board.filter(item => {
+      const h = getItemHash(item);
+      return !readSet.has(h) && !notifiedSet.has(h);
     });
 
-    document.getElementById("bgPushToggle").addEventListener("change", (e) => {
-      const checkbox = e.target;
-      OneSignalDeferred.push(async function(OneSignal) {
-        try {
-          if (checkbox.checked) {
-            await OneSignal.Notifications.requestPermission();
-            await OneSignal.User.PushSubscription.optIn();
-          } else {
-            await OneSignal.User.PushSubscription.optOut();
-          }
-          checkbox.checked = OneSignal.User.PushSubscription.optedIn;
-        } catch (err) {
-          checkbox.checked = false;
-          alert("請先透過瀏覽器「加入主畫面」並從桌面圖示開啟 App，再開啟背景自動推播！");
+    if (newItems.length > 0) {
+      newItems.forEach(item => notifiedSet.add(getItemHash(item)));
+      localStorage.setItem(NOTIFIED_HASHES_KEY, JSON.stringify(Array.from(notifiedSet)));
+
+      const appTitle = appData.appTitle || "115電子甲";
+      const first = newItems[0];
+      const title = newItems.length === 1
+        ? `📌 [${first.category}] 新班級公告`
+        : `📌 ${appTitle} 有 ${newItems.length} 則新公告`;
+      const body = newItems.length === 1
+        ? first.content
+        : `${first.category}：${first.content}（點擊查看全部）`;
+
+      pushSystemNotification(title, body, "115ee-board-new");
+    }
+  }
+
+  function getTomorrowEvents() {
+    const prefs = getPrefs();
+    const hiddenSet = new Set(prefs.hiddenEvents || []);
+    const now = new Date();
+    const baseToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+    const tomorrowStart = baseToday.getTime() + 24 * 60 * 60 * 1000;
+    const tomorrowEnd = baseToday.getTime() + 2 * 24 * 60 * 60 * 1000;
+
+    return (appData.calendar || []).filter(ev => {
+      if (hiddenSet.has(ev.title)) return false;
+      if (!ev.startTs || !ev.endTs) return false;
+      return ev.startTs < tomorrowEnd && ev.endTs > tomorrowStart;
+    });
+  }
+
+  async function triggerDailySummaryNotification(isPreview = false) {
+    if (isPreview) {
+      const granted = await requestNotifyPermissionIfNeeded();
+      if (!granted) return;
+    }
+    const prefs = getPrefs();
+    const tomorrowEvents = getTomorrowEvents();
+    const prefix = prefs.dailyScheduleNote || "明日班級事項提醒";
+    const appTitle = appData.appTitle || "115電子甲";
+
+    let body = "明天目前沒有排定班級事項 🎉";
+    if (tomorrowEvents.length > 0) {
+      const titles = tomorrowEvents.map(ev => `• ${ev.title}`).join("\n");
+      body = `明天共有 ${tomorrowEvents.length} 項事項：\n${titles}`;
+    }
+
+    await pushSystemNotification(`⏰ ${appTitle}｜${prefix}`, body, "115ee-daily");
+    if (isPreview) showToast("已發送定時提醒預覽！");
+  }
+
+  function checkScheduledNotification() {
+    const prefs = getPrefs();
+    if (!prefs.dailyScheduleEnabled) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    if (prefs.lastDailyNotifiedDate === todayKey) return;
+
+    const [targetH, targetM] = (prefs.dailyScheduleTime || "20:00").split(":").map(Number);
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const targetMinutes = (targetH || 0) * 60 + (targetM || 0);
+
+    // 到達設定時間後觸發當日提醒（並記錄今天已通知避免重複跳出）
+    if (nowMinutes >= targetMinutes) {
+      prefs.lastDailyNotifiedDate = todayKey;
+      savePrefs(prefs);
+      triggerDailySummaryNotification(false);
+    }
+  }
+
+  function toggleDrawer(open) {
+    document.getElementById("sideDrawer").classList.toggle("open", open);
+    document.getElementById("drawerBackdrop").classList.toggle("open", open);
+  }
+
+  function selectPage(page) {
+    currentPage = page;
+    ["board", "calendar", "links", "settings"].forEach(p => {
+      document.getElementById(`view-${p}`).style.display = p === page ? "block" : "none";
+      document.getElementById(`nav-${p}`).classList.toggle("active", p === page);
+    });
+    document.getElementById("pageHeaderTitle").textContent = PAGE_TITLES[page];
+    toggleDrawer(false);
+
+    if (page === "board" && appData.board && appData.board.length > 0) {
+      setTimeout(() => autoMarkBoardAsRead(), 1200);
+    }
+    if (page === "settings") {
+      applyPrefs();
+      renderHiddenEventsManager();
+    }
+    if (page === "links") {
+      renderPersonalLinks();
+    }
+  }
+
+  function getItemHash(item) {
+    const raw = (item.category || "").trim() + "|" + (item.content || "").trim();
+    let hash = 0;
+    for (let i = 0; i < raw.length; i++) {
+      hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+      hash |= 0;
+    }
+    return "h_" + Math.abs(hash);
+  }
+
+  function getReadSet() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function saveReadSet(set) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(set)));
+  }
+
+  function updateAppBadge(count) {
+    const badge = document.getElementById("unreadBadge");
+    const menuDot = document.getElementById("menuAlertDot");
+
+    if (count > 0) {
+      badge.textContent = count;
+      badge.style.display = "inline-block";
+      menuDot.style.display = "block";
+    } else {
+      badge.textContent = "";
+      badge.style.display = "none";
+      menuDot.style.display = "none";
+    }
+
+    if ("setAppBadge" in navigator) {
+      if (count > 0) {
+        navigator.setAppBadge(count).catch(() => {});
+      } else {
+        navigator.setAppBadge(0).catch(() => {});
+        if ("clearAppBadge" in navigator) {
+          navigator.clearAppBadge().catch(() => {});
         }
+      }
+    }
+  }
+
+  function autoMarkBoardAsRead() {
+    if (!appData.board || appData.board.length === 0) return;
+    const set = getReadSet();
+    let changed = false;
+    appData.board.forEach(item => {
+      const h = getItemHash(item);
+      if (!set.has(h)) {
+        set.add(h);
+        changed = true;
+      }
+    });
+    if (changed) {
+      saveReadSet(set);
+      updateAppBadge(0);
+      document.querySelectorAll(".card.unread").forEach(el => el.classList.remove("unread"));
+      document.querySelectorAll(".new-pill").forEach(el => {
+        el.outerHTML = '<span style="font-size:12px;color:var(--muted)">已讀</span>';
       });
+      document.getElementById("boardCount").textContent = `共 ${appData.board.length} 則公告`;
+    }
+  }
+
+  function linkify(text) {
+    if (!text) return "";
+    const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" onclick="event.stopPropagation()">$1</a>');
+  }
+
+  function stripHtml(html) {
+    if (!html) return "";
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n");
+    return (tmp.textContent || tmp.innerText || "").trim();
+  }
+
+  function renderAppMeta() {
+    const title = appData.appTitle || "115電子甲";
+    const sub = appData.appSubtitle || "班級事項與行程管理中心";
+    document.title = `${title}｜班級事項中心`;
+    document.getElementById("drawerTitle").textContent = `${title} 導覽選單`;
+    document.getElementById("drawerSubtitle").textContent = sub;
+    document.getElementById("drawerFooter").textContent = `${title} 班級專屬系統`;
+
+    const banner = document.getElementById("pinnedBanner");
+    if (appData.pinnedNotice && appData.pinnedNotice.trim() !== "") {
+      banner.innerHTML = `📢 置頂提醒：${linkify(appData.pinnedNotice.trim())}`;
+      banner.style.display = "block";
+    } else {
+      banner.style.display = "none";
+    }
+  }
+
+  function renderBoard() {
+    const listEl = document.getElementById("boardList");
+    const readSet = getReadSet();
+    let unreadCount = 0;
+
+    if (!appData.board || appData.board.length === 0) {
+      listEl.innerHTML = '<div class="empty">目前沒有最新公告事項 🎉</div>';
+      document.getElementById("boardCount").textContent = "共 0 則公告";
+      updateAppBadge(0);
+      return;
+    }
+
+    listEl.innerHTML = appData.board.map((item) => {
+      const hash = getItemHash(item);
+      const isUnread = !readSet.has(hash);
+      if (isUnread) unreadCount++;
+      return `
+        <div class="card ${isUnread ? "unread" : ""}">
+          <div class="card-header">
+            <span class="tag tag-${item.category}">${item.category}</span>
+            ${isUnread ? '<span class="new-pill">NEW</span>' : '<span style="font-size:12px;color:var(--muted)">已讀</span>'}
+          </div>
+          <div class="card-body">${linkify(item.content)}</div>
+          ${item.deadline ? `<div class="card-footer">⏰ 期限：${item.deadline}</div>` : ""}
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("boardCount").textContent = unreadCount > 0
+      ? `共 ${appData.board.length} 則公告（${unreadCount} 則新公告）`
+      : `共 ${appData.board.length} 則公告`;
+    updateAppBadge(unreadCount);
+
+    // 若開啟了新公告通知，在自動已讀前先檢查是否需要跳出系統通知
+    checkNewBoardNotifications();
+
+    if (currentPage === "board" && unreadCount > 0) {
+      setTimeout(() => autoMarkBoardAsRead(), 1500);
+    }
+  }
+
+  function toggleEventAccordion(el) {
+    el.classList.toggle("open");
+  }
+
+  function hidePersonalEvent(event, title) {
+    event.stopPropagation();
+    const prefs = getPrefs();
+    if (!prefs.hiddenEvents.includes(title)) {
+      prefs.hiddenEvents.push(title);
+      savePrefs(prefs);
+      renderCalendar();
+      showToast("已在本機隱藏此項目（可在個人設定恢復）");
+    }
+  }
+
+  function unhidePersonalEvent(title) {
+    const prefs = getPrefs();
+    prefs.hiddenEvents = prefs.hiddenEvents.filter(t => t !== title);
+    savePrefs(prefs);
+    renderCalendar();
+    renderHiddenEventsManager();
+    showToast("已恢復顯示該行程 ✓");
+  }
+
+  function restoreAllHiddenEvents() {
+    const prefs = getPrefs();
+    prefs.hiddenEvents = [];
+    savePrefs(prefs);
+    renderCalendar();
+    renderHiddenEventsManager();
+    showToast("已恢復全部隱藏行程 ✓");
+  }
+
+  function renderHiddenEventsManager() {
+    const el = document.getElementById("hiddenEventsList");
+    const hidden = getPrefs().hiddenEvents || [];
+    if (hidden.length === 0) {
+      el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:6px 0">目前沒有隱藏任何日曆事項</div>';
+      return;
+    }
+    el.innerHTML = hidden.map(title => `
+      <div class="hidden-item-row">
+        <span style="word-break:break-word">${title}</span>
+        <button class="btn-mini" onclick="unhidePersonalEvent('${title.replace(/'/g, "\\'")}')">恢復顯示</button>
+      </div>
+    `).join("");
+  }
+
+  function renderCalendar() {
+    const calEl = document.getElementById("calendarList");
+    const calBadge = document.getElementById("calBadge");
+    const calRangeLabel = document.getElementById("calRangeLabel");
+    const prefs = getPrefs();
+    const hiddenSet = new Set(prefs.hiddenEvents || []);
+    const btnRestore = document.getElementById("btnRestoreHidden");
+
+    if (hiddenSet.size > 0) {
+      btnRestore.style.display = "inline-block";
+      btnRestore.textContent = `恢復隱藏 (${hiddenSet.size})`;
+    } else {
+      btnRestore.style.display = "none";
+    }
+
+    const events = (appData.calendar || []).filter(ev => !hiddenSet.has(ev.title));
+    const totalDays = Math.max(parseInt(appData.calendarDays, 10) || 7, 1);
+
+    const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
+    const now = new Date();
+    const baseToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+
+    const daysList = [];
+    for (let offset = 1; offset <= totalDays; offset++) {
+      const dayStart = new Date(baseToday.getTime() + offset * 24 * 60 * 60 * 1000);
+      const dayEnd = new Date(baseToday.getTime() + (offset + 1) * 24 * 60 * 60 * 1000);
+      const mm = String(dayStart.getMonth() + 1).padStart(2, "0");
+      const dd = String(dayStart.getDate()).padStart(2, "0");
+      const wk = weekNames[dayStart.getDay()];
+
+      const dayEvents = events.filter(ev => {
+        if (!ev.startTs || !ev.endTs) return false;
+        return ev.startTs < dayEnd.getTime() && ev.endTs > dayStart.getTime();
+      });
+
+      daysList.push({
+        offset,
+        dateLabel: `${mm}/${dd} (${wk})`,
+        isTomorrow: offset === 1,
+        events: dayEvents
+      });
+    }
+
+    const firstDay = daysList[0].dateLabel.split(" ")[0];
+    const lastDay = daysList[daysList.length - 1].dateLabel.split(" ")[0];
+    calRangeLabel.textContent = `${firstDay} ～ ${lastDay}（點項目看說明）`;
+    calBadge.textContent = `${totalDays}天`;
+    calBadge.style.display = "inline-block";
+
+    calEl.innerHTML = daysList.map(day => `
+      <div class="day-group">
+        <div class="day-header ${day.isTomorrow ? "tomorrow" : ""}">
+          <span>📅 ${day.dateLabel}${day.isTomorrow ? " ・ 明天" : ""}</span>
+          <span class="day-badge">${day.events.length} 項</span>
+        </div>
+        ${day.events.length > 0 ? `
+          <div class="day-events">
+            ${day.events.map(ev => {
+              const cleanDesc = stripHtml(ev.description);
+              const safeTitle = ev.title.replace(/'/g, "\\'");
+              return `
+                <div class="ev-accordion" onclick="toggleEventAccordion(this)">
+                  <div class="ev-summary">
+                    <div class="ev-summary-left">
+                      <span class="ev-time">${ev.timeLabel || "全天"}</span>
+                      <span class="ev-title">${ev.title}</span>
+                    </div>
+                    <div class="ev-actions">
+                      <button class="ev-hide-btn" title="在我的手機隱藏此項目" onclick="hidePersonalEvent(event, '${safeTitle}')">👁️</button>
+                      <span class="ev-chevron">▾</span>
+                    </div>
+                  </div>
+                  <div class="ev-details">
+                    <div class="ev-meta">
+                      ${ev.dateRange ? `<div>🗓️ 期間：${ev.dateRange}</div>` : ""}
+                      ${ev.location ? `<div>📍 地點：${ev.location}</div>` : ""}
+                    </div>
+                    <div class="ev-desc">${cleanDesc ? linkify(cleanDesc) : '<span style="color:var(--muted)">（無額外說明內容）</span>'}</div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `<div class="day-empty">當日無排定班級事項</div>`}
+      </div>
+    `).join("");
+  }
+
+  function addPersonalLink() {
+    const title = prompt("請輸入捷徑名稱（例如：學校成績查詢）：");
+    if (!title || !title.trim()) return;
+    const url = prompt("請貼上完整網址（需包含 https://）：", "https://");
+    if (!url || !url.trim() || url.trim() === "https://") return;
+    const desc = prompt("簡短備註說明（可留空）：") || "個人自訂快捷連結";
+
+    const prefs = getPrefs();
+    prefs.personalLinks.push({
+      id: "pl_" + Date.now(),
+      title: title.trim(),
+      url: url.trim(),
+      desc: desc.trim()
     });
-  </script>
+    savePrefs(prefs);
+    renderPersonalLinks();
+    showToast("已新增個人專屬捷徑 ✓");
+  }
+
+  function removePersonalLink(event, id) {
+    event.preventDefault();
+    event.stopPropagation();
+    const prefs = getPrefs();
+    prefs.personalLinks = prefs.personalLinks.filter(item => item.id !== id);
+    savePrefs(prefs);
+    renderPersonalLinks();
+    showToast("已刪除該捷徑");
+  }
+
+  function renderPersonalLinks() {
+    const gridEl = document.getElementById("personalLinksGrid");
+    const links = getPrefs().personalLinks || [];
+    if (links.length === 0) {
+      gridEl.innerHTML = '<div class="card" style="color:var(--muted);font-size:13px;text-align:center;grid-column:1/-1">尚未新增個人捷徑，點擊右上方「＋ 新增連結」建立你常用的網站</div>';
+      return;
+    }
+    gridEl.innerHTML = links.map(item => `
+      <a class="link-card" href="${item.url}" target="_blank" rel="noopener">
+        <button class="del-personal-link" onclick="removePersonalLink(event, '${item.id}')">刪除</button>
+        ⭐ ${item.title}
+        <span>${item.desc || ""}</span>
+      </a>
+    `).join("");
+  }
+
+  async function loadData(manual = false) {
+    document.getElementById("updatedTime").textContent = "更新同步中...";
+    try {
+      const res = await fetch(API_URL + "?t=" + Date.now());
+      const data = await res.json();
+      if (data.status === "success") {
+        appData = data;
+        document.getElementById("updatedTime").textContent = `最後更新：${data.updatedAt}`;
+        if (data.docUrl) document.getElementById("docLinkBtn").href = data.docUrl;
+        renderAppMeta();
+        renderBoard();
+        renderCalendar();
+        checkScheduledNotification();
+        if (manual) showToast("已同步最新班級資料！");
+      }
+    } catch (err) {
+      document.getElementById("updatedTime").textContent = "連線失敗，請檢查網路或網址";
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  function showInstallTip() {
+    alert("📲 安裝到手機桌面教學：\n\n• iPhone (Safari)：點下方「分享」圖示 → 選擇「加入主畫面」\n• Android (Chrome)：點右上角「⋮」選單 → 選擇「加到主畫面」\n\n加入後免重簽永久有效，並支援系統通知與未讀小紅點！");
+  }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  // 每 30 秒檢查一次定時通知時間，每 5 分鐘自動背景同步資料檢查新公告
+  setInterval(checkScheduledNotification, 30 * 1000);
+  setInterval(() => loadData(false), 5 * 60 * 1000);
+
+  applyPrefs();
+  const initialPage = getPrefs().startPage || "board";
+  if (initialPage !== "board") {
+    selectPage(initialPage);
+  }
+  renderPersonalLinks();
+  loadData();
+</script>
 </body>
 </html>
