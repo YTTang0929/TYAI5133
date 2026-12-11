@@ -809,7 +809,7 @@
         📄 Google 即時看板
         <span>開啟原始文件編輯或檢視</span>
       </a>
-      <a class="link-card" href="https://accounts.google.com/ServiceLogin?service=cl&passive=1209600&continue=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei&followup=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei" target="_blank">
+      <a class="link-card" href="https://accounts.google.com/ServiceLogin?service=cl&amp;passive=1209600&amp;continue=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei&amp;followup=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei" target="_blank">
         📅 Google 班級原始日曆
         <span>開啟完整月曆檢視所有排程</span>
       </a>
@@ -833,7 +833,7 @@
       <div class="setting-row">
         <div>
           <div class="setting-title">📡 背景自動推播（免開 App）</div>
-          <div class="setting-desc">即使完全關閉 App 也能在背景收到班級公告與小紅點（iPhone 需先「加入主畫面」並從桌面開啟）</div>
+          <div class="setting-desc">即使完全關閉 App 也能在背景收到班級公告與小紅點（iPhone 需先「加入主畫面」並從桌面開啟；離開時請按主畫面鍵勿強制滑掉）</div>
         </div>
         <label class="switch">
           <input type="checkbox" id="toggleBgPush" onchange="toggleBackgroundPush(this)" />
@@ -978,6 +978,7 @@
   const STORAGE_KEY = "115ee_read_hashes_v6";
   const PREFS_KEY = "115ee_personal_prefs_v2";
   const NOTIFIED_HASHES_KEY = "115ee_notified_hashes_v1";
+  const BG_PUSH_PREF_KEY = "115ee_bg_push_enabled";
 
   const PAGE_TITLES = {
     board: "📌 即時公告",
@@ -1068,6 +1069,7 @@
     document.getElementById("dailyScheduleNote").value = prefs.dailyScheduleNote || "明日班級事項提醒";
     document.getElementById("dailySchedulePanel").style.opacity = prefs.dailyScheduleEnabled ? "1" : "0.55";
     updateNotifyPermissionUI();
+    updateBgPushUI();
   }
 
   function setPref(key, val) {
@@ -1394,7 +1396,7 @@
 
   function linkify(text) {
     if (!text) return "";
-    const escaped = text.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
+    const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" onclick="event.stopPropagation()">$1</a>');
   }
 
@@ -1452,7 +1454,7 @@
     }
 
     if (filtered.length === 0) {
-      listEl.innerHTML = `<div class="empty">找不到符合「${searchQuery.replace(/</g, "<")}」的公告 🔍</div>`;
+      listEl.innerHTML = `<div class="empty">找不到符合「${searchQuery.replace(/</g, "&lt;")}」的公告 🔍</div>`;
       document.getElementById("boardCount").textContent = `搜尋「${searchQuery}」：共 0 則結果`;
       updateAppBadge(totalUnread);
       return;
@@ -1715,7 +1717,7 @@
     alert("📲 安裝到手機桌面教學：\n\n• iPhone (Safari)：點下方「分享」圖示 → 選擇「加入主畫面」\n• Android (Chrome)：點右上角「⋮」選單 → 選擇「加到主畫面」\n\n加入後免重簽永久有效，並支援系統通知與未讀小紅點！");
   }
 
-  // ================= OneSignal v16 背景推播整合 =================
+  // ================= OneSignal v16 背景推播整合（含狀態記憶與二次同步） =================
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   const osSdkScript = document.createElement("script");
   osSdkScript.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
@@ -1725,15 +1727,19 @@
   function updateBgPushUI(optedIn) {
     const toggle = document.getElementById("toggleBgPush");
     const label = document.getElementById("bgPushStatusLabel");
-    if (toggle) toggle.checked = !!optedIn;
+    const savedPref = localStorage.getItem(BG_PUSH_PREF_KEY) === "true";
+    const isEnabled = typeof optedIn === "boolean" ? optedIn : savedPref;
+
+    if (toggle) toggle.checked = isEnabled;
     if (label) {
-      label.textContent = optedIn
+      label.textContent = isEnabled
         ? "雲端推播狀態：✅ 已訂閱（免開 App 也會自動收到通知）"
         : "雲端推播狀態：⏸️ 尚未開啟（點擊右側開關訂閱）";
     }
   }
 
   OneSignalDeferred.push(async function(OneSignal) {
+    updateBgPushUI();
     try {
       await OneSignal.init({
         appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
@@ -1741,8 +1747,16 @@
         serviceWorkerParam: { scope: "/TYAI5133/push/onesignal/" },
         allowLocalhostAsSecureOrigin: true
       });
-      updateBgPushUI(OneSignal.User.PushSubscription.optedIn);
+      const syncCloudState = () => {
+        const realState = OneSignal.User.PushSubscription.optedIn;
+        if (typeof realState === "boolean") {
+          localStorage.setItem(BG_PUSH_PREF_KEY, String(realState));
+          updateBgPushUI(realState);
+        }
+      };
+      setTimeout(syncCloudState, 1000);
       OneSignal.User.PushSubscription.addEventListener("change", (ev) => {
+        localStorage.setItem(BG_PUSH_PREF_KEY, String(ev.current.optedIn));
         updateBgPushUI(ev.current.optedIn);
       });
     } catch (e) {
@@ -1757,14 +1771,17 @@
         if (checkbox.checked) {
           await OneSignal.Notifications.requestPermission();
           await OneSignal.User.PushSubscription.optIn();
+          localStorage.setItem(BG_PUSH_PREF_KEY, "true");
           showToast("背景自動推播已開啟 ✓");
         } else {
           await OneSignal.User.PushSubscription.optOut();
+          localStorage.setItem(BG_PUSH_PREF_KEY, "false");
           showToast("背景自動推播已關閉");
         }
         updateBgPushUI(OneSignal.User.PushSubscription.optedIn);
       } catch (err) {
         checkbox.checked = false;
+        localStorage.setItem(BG_PUSH_PREF_KEY, "false");
         showToast("請先「加入主畫面」並從桌面圖示開啟 App 再開啟推播");
       }
     });
