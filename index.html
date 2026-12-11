@@ -13,11 +13,25 @@
     :root {
       --bg: #f1f5f9;
       --card: #ffffff;
+      --card-sub: #f8fafc;
       --primary: #2563eb;
+      --primary-soft: #eff6ff;
       --dark: #0f172a;
       --muted: #64748b;
       --red: #ef4444;
       --border: #e2e8f0;
+      --font-scale: 1;
+    }
+    body.dark-mode {
+      --bg: #0b1120;
+      --card: #1e293b;
+      --card-sub: #0f172a;
+      --primary: #60a5fa;
+      --primary-soft: #172554;
+      --dark: #f1f5f9;
+      --muted: #94a3b8;
+      --red: #f87171;
+      --border: #334155;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -26,6 +40,7 @@
       background: var(--bg);
       color: var(--dark);
       padding-bottom: 32px;
+      transition: background 0.2s, color 0.2s;
     }
     header {
       background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
@@ -34,7 +49,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
     }
     .header-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .header-left { display: flex; align-items: center; gap: 12px; }
@@ -87,19 +102,23 @@
       padding: 12px 14px;
       border-radius: 12px;
       margin-bottom: 14px;
-      font-size: 14px;
+      font-size: calc(14px * var(--font-scale));
       font-weight: 600;
       line-height: 1.5;
-      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.08);
       white-space: pre-wrap;
       word-break: break-word;
+    }
+    body.dark-mode .pinned-banner {
+      background: #450a0a;
+      border-color: #7f1d1d;
+      color: #fecdd3;
     }
 
     /* 左側摺疊選單與遮罩 */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(15, 23, 42, 0.55);
       backdrop-filter: blur(2px);
       opacity: 0;
       pointer-events: none;
@@ -114,8 +133,8 @@
       bottom: 0;
       width: 270px;
       max-width: 80vw;
-      background: #ffffff;
-      box-shadow: 4px 0 24px rgba(15, 23, 42, 0.18);
+      background: var(--card);
+      box-shadow: 4px 0 24px rgba(15, 23, 42, 0.25);
       transform: translateX(-100%);
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
       z-index: 50;
@@ -160,8 +179,8 @@
       cursor: pointer;
       transition: background 0.15s;
     }
-    .nav-item:hover { background: #f1f5f9; }
-    .nav-item.active { background: #eff6ff; color: var(--primary); }
+    .nav-item:hover { background: var(--card-sub); }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); }
     .nav-label { display: flex; align-items: center; gap: 10px; }
     .badge-dot {
       display: inline-block;
@@ -174,8 +193,8 @@
     }
     .badge-count {
       display: inline-block;
-      background: #e2e8f0;
-      color: #475569;
+      background: var(--border);
+      color: var(--muted);
       font-size: 11px;
       font-weight: 700;
       padding: 2px 7px;
@@ -197,6 +216,18 @@
       margin-bottom: 12px;
       font-size: 13px;
       color: var(--muted);
+      gap: 8px;
+    }
+    .btn-mini {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
     }
     .card {
       position: relative;
@@ -207,7 +238,7 @@
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
       border: 1px solid var(--border);
     }
-    .card.unread { border-left: 4px solid var(--red); background: #fffafa; }
+    .card.unread { border-left: 4px solid var(--red); }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .tag {
       font-size: 12px;
@@ -233,7 +264,7 @@
       border-radius: 999px;
     }
     .card-body {
-      font-size: 15px;
+      font-size: calc(15px * var(--font-scale));
       line-height: 1.55;
       white-space: pre-wrap;
       word-break: break-word;
@@ -251,7 +282,7 @@
       overflow: hidden;
     }
     .day-header {
-      background: #f8fafc;
+      background: var(--card-sub);
       padding: 11px 16px;
       border-bottom: 1px solid var(--border);
       display: flex;
@@ -261,14 +292,14 @@
       font-size: 15px;
       color: var(--dark);
     }
-    .day-header.tomorrow { background: #eff6ff; color: var(--primary); }
+    .day-header.tomorrow { background: var(--primary-soft); color: var(--primary); }
     .day-badge {
       font-size: 12px;
       font-weight: 600;
       padding: 2px 8px;
       border-radius: 999px;
-      background: #e2e8f0;
-      color: #475569;
+      background: var(--border);
+      color: var(--muted);
     }
     .day-header.tomorrow .day-badge { background: var(--primary); color: #fff; }
     .day-events { padding: 8px 14px; }
@@ -293,41 +324,50 @@
     .ev-time {
       font-size: 11px;
       font-weight: 700;
-      background: #e0e7ff;
-      color: #1d4ed8;
+      background: var(--primary-soft);
+      color: var(--primary);
       padding: 2px 7px;
       border-radius: 5px;
       flex-shrink: 0;
     }
     .ev-title {
-      font-size: 14px;
+      font-size: calc(14px * var(--font-scale));
       font-weight: 600;
       color: var(--dark);
       word-break: break-word;
+    }
+    .ev-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ev-hide-btn {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      cursor: pointer;
     }
     .ev-chevron {
       font-size: 12px;
       color: var(--muted);
       transition: transform 0.2s ease;
-      flex-shrink: 0;
       padding: 2px 6px;
-      background: #f1f5f9;
+      background: var(--card-sub);
       border-radius: 6px;
     }
     .ev-accordion.open .ev-chevron {
       transform: rotate(180deg);
-      background: #dbeafe;
+      background: var(--primary-soft);
       color: var(--primary);
     }
     .ev-details {
       display: none;
       margin-top: 10px;
       padding: 10px 12px;
-      background: #f8fafc;
+      background: var(--card-sub);
       border-left: 3px solid var(--primary);
       border-radius: 8px;
-      font-size: 13px;
-      color: #334155;
+      font-size: calc(13px * var(--font-scale));
+      color: var(--dark);
       line-height: 1.55;
     }
     .ev-accordion.open .ev-details { display: block; }
@@ -342,19 +382,29 @@
     .ev-desc {
       white-space: pre-wrap;
       word-break: break-word;
-      color: var(--dark);
       padding-top: 6px;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid var(--border);
     }
     .ev-desc a { color: var(--primary); text-decoration: underline; }
-    .day-empty { padding: 14px 16px; font-size: 13px; color: #94a3b8; }
+    .day-empty { padding: 14px 16px; font-size: 13px; color: var(--muted); }
 
+    /* 快捷整合與個人捷徑 */
+    .section-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 16px 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
     .link-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
     @media (min-width: 480px) {
       .link-grid { grid-template-columns: 1fr 1fr; }
     }
     .link-card {
-      background: #fff;
+      position: relative;
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 15px;
@@ -368,12 +418,71 @@
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
     }
     .link-card span { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .del-personal-link {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      font-size: 11px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    /* 個人設定頁面元件 */
+    .setting-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .setting-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .setting-desc { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .segmented-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--card-sub);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .segmented-group.two-cols { grid-template-columns: repeat(2, 1fr); }
+    .seg-btn {
+      background: transparent;
+      border: none;
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .hidden-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 13px;
+      gap: 8px;
+    }
+    .hidden-item-row:last-child { border-bottom: none; }
+
     .toast {
       position: fixed;
       bottom: 28px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       color: #fff;
       padding: 9px 16px;
       border-radius: 999px;
@@ -413,6 +522,9 @@
     <button class="nav-item" id="nav-links" onclick="selectPage('links')">
       <span class="nav-label">🔗 快捷整合</span>
     </button>
+    <button class="nav-item" id="nav-settings" onclick="selectPage('settings')">
+      <span class="nav-label">⚙️ 個人設定</span>
+    </button>
   </nav>
   <div class="drawer-footer" id="drawerFooter">
     115電子甲 班級專屬系統
@@ -450,13 +562,15 @@
   <!-- 分頁二：近期日曆（天數由試算表控制） -->
   <div id="view-calendar" style="display:none">
     <div class="toolbar">
-      <span id="calRangeLabel">班級日程（點擊項目展開說明）</span>
+      <span id="calRangeLabel">班級日程（點擊展開說明，點 👁️ 可個人隱藏）</span>
+      <button class="btn-mini" id="btnRestoreHidden" onclick="restoreAllHiddenEvents()" style="display:none">恢復隱藏項</button>
     </div>
     <div id="calendarList"></div>
   </div>
 
   <!-- 分頁三：快捷整合入口 -->
   <div id="view-links" style="display:none">
+    <div class="section-label" style="margin-top:0">班級官方入口</div>
     <div class="link-grid">
       <a class="link-card" id="docLinkBtn" href="https://docs.google.com/document/d/13tRXbiynGTa4F4qfNd0YDsmzGnJNppXmiQk_uNpHW7Q/edit" target="_blank">
         📄 Google 即時看板
@@ -470,6 +584,50 @@
         📲 加入手機主畫面
         <span>免重簽！一鍵安裝成桌面 App</span>
       </div>
+    </div>
+
+    <div class="section-label">
+      <span>我的個人專屬捷徑（僅儲存在本機）</span>
+      <button class="btn-mini" onclick="addPersonalLink()">＋ 新增連結</button>
+    </div>
+    <div class="link-grid" id="personalLinksGrid"></div>
+  </div>
+
+  <!-- 分頁四：個人端自定義設定 -->
+  <div id="view-settings" style="display:none">
+    <div class="setting-card">
+      <div class="setting-title">🌓 外觀主題</div>
+      <div class="setting-desc">依個人使用習慣切換日夜護眼色彩（僅影響本機畫面）</div>
+      <div class="segmented-group" id="themeGroup">
+        <button class="seg-btn" data-val="light" onclick="setPref('theme', 'light')">☀️ 淺色</button>
+        <button class="seg-btn" data-val="dark" onclick="setPref('theme', 'dark')">🌙 深色</button>
+        <button class="seg-btn" data-val="system" onclick="setPref('theme', 'system')">📱 跟隨系統</button>
+      </div>
+    </div>
+
+    <div class="setting-card">
+      <div class="setting-title">🔠 閱讀字體大小</div>
+      <div class="setting-desc">調整公告內容與日曆排程的文字大小</div>
+      <div class="segmented-group" id="fontGroup">
+        <button class="seg-btn" data-val="1" onclick="setPref('fontScale', '1')">標準</button>
+        <button class="seg-btn" data-val="1.15" onclick="setPref('fontScale', '1.15')">偏大</button>
+        <button class="seg-btn" data-val="1.3" onclick="setPref('fontScale', '1.3')">特大</button>
+      </div>
+    </div>
+
+    <div class="setting-card">
+      <div class="setting-title">🚀 預設啟動分頁</div>
+      <div class="setting-desc">設定每次開啟 App 時預設顯示的首頁畫面</div>
+      <div class="segmented-group two-cols" id="startPageGroup">
+        <button class="seg-btn" data-val="board" onclick="setPref('startPage', 'board')">📌 即時公告</button>
+        <button class="seg-btn" data-val="calendar" onclick="setPref('startPage', 'calendar')">📅 近期日曆</button>
+      </div>
+    </div>
+
+    <div class="setting-card">
+      <div class="setting-title">🙈 個人隱藏的日曆事項</div>
+      <div class="setting-desc">在日曆點擊「👁️」隱藏的非修習課程或已完成事項會列在這裡</div>
+      <div id="hiddenEventsList"></div>
     </div>
   </div>
 </div>
@@ -490,12 +648,57 @@
   };
   let currentPage = "board";
   const STORAGE_KEY = "115ee_read_hashes_v6";
+  const PREFS_KEY = "115ee_personal_prefs_v1";
 
   const PAGE_TITLES = {
     board: "📌 即時公告",
     calendar: "📅 近期日曆",
-    links: "🔗 快捷整合"
+    links: "🔗 快捷整合",
+    settings: "⚙️ 個人設定"
   };
+
+  function getPrefs() {
+    const defaults = {
+      theme: "system",
+      fontScale: "1",
+      startPage: "board",
+      hiddenEvents: [],
+      personalLinks: []
+    };
+    try {
+      return Object.assign(defaults, JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"));
+    } catch (e) {
+      return defaults;
+    }
+  }
+
+  function savePrefs(prefs) {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  }
+
+  function applyPrefs() {
+    const prefs = getPrefs();
+    // 套用深色/淺色模式
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const isDark = prefs.theme === "dark" || (prefs.theme === "system" && prefersDark);
+    document.body.classList.toggle("dark-mode", isDark);
+
+    // 套用字體倍率
+    document.documentElement.style.setProperty("--font-scale", prefs.fontScale || "1");
+
+    // 更新設定頁面按鈕狀態
+    document.querySelectorAll("#themeGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.theme));
+    document.querySelectorAll("#fontGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === String(prefs.fontScale)));
+    document.querySelectorAll("#startPageGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.startPage));
+  }
+
+  function setPref(key, val) {
+    const prefs = getPrefs();
+    prefs[key] = val;
+    savePrefs(prefs);
+    applyPrefs();
+    showToast("個人設定已儲存 ✓");
+  }
 
   function toggleDrawer(open) {
     document.getElementById("sideDrawer").classList.toggle("open", open);
@@ -504,7 +707,7 @@
 
   function selectPage(page) {
     currentPage = page;
-    ["board", "calendar", "links"].forEach(p => {
+    ["board", "calendar", "links", "settings"].forEach(p => {
       document.getElementById(`view-${p}`).style.display = p === page ? "block" : "none";
       document.getElementById(`nav-${p}`).classList.toggle("active", p === page);
     });
@@ -513,6 +716,12 @@
 
     if (page === "board" && appData.board && appData.board.length > 0) {
       setTimeout(() => autoMarkBoardAsRead(), 1200);
+    }
+    if (page === "settings") {
+      renderHiddenEventsManager();
+    }
+    if (page === "links") {
+      renderPersonalLinks();
     }
   }
 
@@ -580,7 +789,7 @@
       updateAppBadge(0);
       document.querySelectorAll(".card.unread").forEach(el => el.classList.remove("unread"));
       document.querySelectorAll(".new-pill").forEach(el => {
-        el.outerHTML = '<span style="font-size:12px;color:#94a3b8">已讀</span>';
+        el.outerHTML = '<span style="font-size:12px;color:var(--muted)">已讀</span>';
       });
       document.getElementById("boardCount").textContent = `共 ${appData.board.length} 則公告`;
     }
@@ -636,7 +845,7 @@
         <div class="card ${isUnread ? "unread" : ""}">
           <div class="card-header">
             <span class="tag tag-${item.category}">${item.category}</span>
-            ${isUnread ? '<span class="new-pill">NEW</span>' : '<span style="font-size:12px;color:#94a3b8">已讀</span>'}
+            ${isUnread ? '<span class="new-pill">NEW</span>' : '<span style="font-size:12px;color:var(--muted)">已讀</span>'}
           </div>
           <div class="card-body">${linkify(item.content)}</div>
           ${item.deadline ? `<div class="card-footer">⏰ 期限：${item.deadline}</div>` : ""}
@@ -658,11 +867,66 @@
     el.classList.toggle("open");
   }
 
+  function hidePersonalEvent(event, title) {
+    event.stopPropagation();
+    const prefs = getPrefs();
+    if (!prefs.hiddenEvents.includes(title)) {
+      prefs.hiddenEvents.push(title);
+      savePrefs(prefs);
+      renderCalendar();
+      showToast("已在本機隱藏此項目（可在個人設定恢復）");
+    }
+  }
+
+  function unhidePersonalEvent(title) {
+    const prefs = getPrefs();
+    prefs.hiddenEvents = prefs.hiddenEvents.filter(t => t !== title);
+    savePrefs(prefs);
+    renderCalendar();
+    renderHiddenEventsManager();
+    showToast("已恢復顯示該行程 ✓");
+  }
+
+  function restoreAllHiddenEvents() {
+    const prefs = getPrefs();
+    prefs.hiddenEvents = [];
+    savePrefs(prefs);
+    renderCalendar();
+    renderHiddenEventsManager();
+    showToast("已恢復全部隱藏行程 ✓");
+  }
+
+  function renderHiddenEventsManager() {
+    const el = document.getElementById("hiddenEventsList");
+    const hidden = getPrefs().hiddenEvents || [];
+    if (hidden.length === 0) {
+      el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:6px 0">目前沒有隱藏任何日曆事項</div>';
+      return;
+    }
+    el.innerHTML = hidden.map(title => `
+      <div class="hidden-item-row">
+        <span style="word-break:break-word">${title}</span>
+        <button class="btn-mini" onclick="unhidePersonalEvent('${title.replace(/'/g, "\\'")}')">恢復顯示</button>
+      </div>
+    `).join("");
+  }
+
   function renderCalendar() {
     const calEl = document.getElementById("calendarList");
     const calBadge = document.getElementById("calBadge");
     const calRangeLabel = document.getElementById("calRangeLabel");
-    const events = appData.calendar || [];
+    const prefs = getPrefs();
+    const hiddenSet = new Set(prefs.hiddenEvents || []);
+    const btnRestore = document.getElementById("btnRestoreHidden");
+
+    if (hiddenSet.size > 0) {
+      btnRestore.style.display = "inline-block";
+      btnRestore.textContent = `恢復隱藏 (${hiddenSet.size})`;
+    } else {
+      btnRestore.style.display = "none";
+    }
+
+    const events = (appData.calendar || []).filter(ev => !hiddenSet.has(ev.title));
     const totalDays = Math.max(parseInt(appData.calendarDays, 10) || 7, 1);
 
     const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
@@ -692,7 +956,7 @@
 
     const firstDay = daysList[0].dateLabel.split(" ")[0];
     const lastDay = daysList[daysList.length - 1].dateLabel.split(" ")[0];
-    calRangeLabel.textContent = `${firstDay} ～ ${lastDay}（點擊項目展開說明）`;
+    calRangeLabel.textContent = `${firstDay} ～ ${lastDay}（點項目看說明）`;
     calBadge.textContent = `${totalDays}天`;
     calBadge.style.display = "inline-block";
 
@@ -706,6 +970,7 @@
           <div class="day-events">
             ${day.events.map(ev => {
               const cleanDesc = stripHtml(ev.description);
+              const safeTitle = ev.title.replace(/'/g, "\\'");
               return `
                 <div class="ev-accordion" onclick="toggleEventAccordion(this)">
                   <div class="ev-summary">
@@ -713,14 +978,17 @@
                       <span class="ev-time">${ev.timeLabel || "全天"}</span>
                       <span class="ev-title">${ev.title}</span>
                     </div>
-                    <span class="ev-chevron">▾</span>
+                    <div class="ev-actions">
+                      <button class="ev-hide-btn" title="在我的手機隱藏此項目" onclick="hidePersonalEvent(event, '${safeTitle}')">👁️</button>
+                      <span class="ev-chevron">▾</span>
+                    </div>
                   </div>
                   <div class="ev-details">
                     <div class="ev-meta">
                       ${ev.dateRange ? `<div>🗓️ 期間：${ev.dateRange}</div>` : ""}
                       ${ev.location ? `<div>📍 地點：${ev.location}</div>` : ""}
                     </div>
-                    <div class="ev-desc">${cleanDesc ? linkify(cleanDesc) : '<span style="color:#94a3b8">（無額外說明內容）</span>'}</div>
+                    <div class="ev-desc">${cleanDesc ? linkify(cleanDesc) : '<span style="color:var(--muted)">（無額外說明內容）</span>'}</div>
                   </div>
                 </div>
               `;
@@ -728,6 +996,51 @@
           </div>
         ` : `<div class="day-empty">當日無排定班級事項</div>`}
       </div>
+    `).join("");
+  }
+
+  function addPersonalLink() {
+    const title = prompt("請輸入捷徑名稱（例如：學校成績查詢）：");
+    if (!title || !title.trim()) return;
+    const url = prompt("請貼上完整網址（需包含 https://）：", "https://");
+    if (!url || !url.trim() || url.trim() === "https://") return;
+    const desc = prompt("簡短備註說明（可留空）：") || "個人自訂快捷連結";
+
+    const prefs = getPrefs();
+    prefs.personalLinks.push({
+      id: "pl_" + Date.now(),
+      title: title.trim(),
+      url: url.trim(),
+      desc: desc.trim()
+    });
+    savePrefs(prefs);
+    renderPersonalLinks();
+    showToast("已新增個人專屬捷徑 ✓");
+  }
+
+  function removePersonalLink(event, id) {
+    event.preventDefault();
+    event.stopPropagation();
+    const prefs = getPrefs();
+    prefs.personalLinks = prefs.personalLinks.filter(item => item.id !== id);
+    savePrefs(prefs);
+    renderPersonalLinks();
+    showToast("已刪除該捷徑");
+  }
+
+  function renderPersonalLinks() {
+    const gridEl = document.getElementById("personalLinksGrid");
+    const links = getPrefs().personalLinks || [];
+    if (links.length === 0) {
+      gridEl.innerHTML = '<div class="card" style="color:var(--muted);font-size:13px;text-align:center;grid-column:1/-1">尚未新增個人捷徑，點擊右上方「＋ 新增連結」建立你常用的網站</div>';
+      return;
+    }
+    gridEl.innerHTML = links.map(item => `
+      <a class="link-card" href="${item.url}" target="_blank" rel="noopener">
+        <button class="del-personal-link" onclick="removePersonalLink(event, '${item.id}')">刪除</button>
+        ⭐ ${item.title}
+        <span>${item.desc || ""}</span>
+      </a>
     `).join("");
   }
 
@@ -765,6 +1078,13 @@
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
+  // 初始化套用個人設定與預設啟動分頁
+  applyPrefs();
+  const initialPage = getPrefs().startPage || "board";
+  if (initialPage !== "board") {
+    selectPage(initialPage);
+  }
+  renderPersonalLinks();
   loadData();
 </script>
 </body>
