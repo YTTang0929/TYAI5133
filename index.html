@@ -674,6 +674,25 @@
 
   <!-- 分頁四：個人端自定義設定 -->
   <div id="view-settings" style="display:none">
+    <!-- 0. 背景雲端推播（OneSignal 免開 App 自動推播） -->
+    <div class="setting-card">
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">📡 背景自動推播（免開 App）</div>
+          <div class="setting-desc">即使完全關閉 App 也能在背景收到班級公告與小紅點（iPhone 需先「加入主畫面」並從桌面開啟）</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleBgPush" onchange="toggleBackgroundPush(this)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="sub-panel">
+        <div class="perm-status">
+          <span id="bgPushStatusLabel">雲端推播狀態：載入中...</span>
+        </div>
+      </div>
+    </div>
+
     <!-- 1. 自定義通知功能 -->
     <div class="setting-card">
       <div class="setting-row">
@@ -894,7 +913,6 @@
     const prefs = getPrefs();
     prefs.dailyScheduleTime = document.getElementById("dailyScheduleTime").value || "20:00";
     prefs.dailyScheduleNote = document.getElementById("dailyScheduleNote").value.trim() || "明日班級事項提醒";
-    // 修改時間後重置今日觸發紀錄，讓新的設定時間仍可正常觸發
     prefs.lastDailyNotifiedDate = "";
     savePrefs(prefs);
     showToast(`定時提醒已設為每天 ${prefs.dailyScheduleTime} ✓`);
@@ -1018,7 +1036,6 @@
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
     const targetMinutes = (targetH || 0) * 60 + (targetM || 0);
 
-    // 到達設定時間後觸發當日提醒（並記錄今天已通知避免重複跳出）
     if (nowMinutes >= targetMinutes) {
       prefs.lastDailyNotifiedDate = todayKey;
       savePrefs(prefs);
@@ -1185,7 +1202,6 @@
       : `共 ${appData.board.length} 則公告`;
     updateAppBadge(unreadCount);
 
-    // 若開啟了新公告通知，在自動已讀前先檢查是否需要跳出系統通知
     checkNewBoardNotifications();
 
     if (currentPage === "board" && unreadCount > 0) {
@@ -1405,8 +1421,70 @@
     alert("📲 安裝到手機桌面教學：\n\n• iPhone (Safari)：點下方「分享」圖示 → 選擇「加入主畫面」\n• Android (Chrome)：點右上角「⋮」選單 → 選擇「加到主畫面」\n\n加入後免重簽永久有效，並支援系統通知與未讀小紅點！");
   }
 
+  // 自動解除殘留的舊版根目錄 sw.js（保留 OneSignal 推播 Worker，避免兩者衝突）
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.getRegistrations().then(regs => {
+      for (const reg of regs) {
+        if (!reg.scope.includes("push/onesignal")) {
+          reg.unregister();
+        }
+      }
+    }).catch(() => {});
+  }
+
+  // ================= OneSignal v16 背景推播整合 =================
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  const osSdkScript = document.createElement("script");
+  osSdkScript.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+  osSdkScript.defer = true;
+  document.head.appendChild(osSdkScript);
+
+  function updateBgPushUI(optedIn) {
+    const toggle = document.getElementById("toggleBgPush");
+    const label = document.getElementById("bgPushStatusLabel");
+    if (toggle) toggle.checked = !!optedIn;
+    if (label) {
+      label.textContent = optedIn
+        ? "雲端推播狀態：✅ 已訂閱（免開 App 也會自動收到通知）"
+        : "雲端推播狀態：⏸️ 尚未開啟（點擊右側開關訂閱）";
+    }
+  }
+
+  OneSignalDeferred.push(async function(OneSignal) {
+    try {
+      await OneSignal.init({
+        appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
+        serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/TYAI5133/push/onesignal/" },
+        allowLocalhostAsSecureOrigin: true
+      });
+      updateBgPushUI(OneSignal.User.PushSubscription.optedIn);
+      OneSignal.User.PushSubscription.addEventListener("change", (ev) => {
+        updateBgPushUI(ev.current.optedIn);
+      });
+    } catch (e) {
+      const label = document.getElementById("bgPushStatusLabel");
+      if (label) label.textContent = "雲端推播狀態：⚠️ 請先「加入主畫面」並從桌面開啟";
+    }
+  });
+
+  async function toggleBackgroundPush(checkbox) {
+    OneSignalDeferred.push(async function(OneSignal) {
+      try {
+        if (checkbox.checked) {
+          await OneSignal.Notifications.requestPermission();
+          await OneSignal.User.PushSubscription.optIn();
+          showToast("背景自動推播已開啟 ✓");
+        } else {
+          await OneSignal.User.PushSubscription.optOut();
+          showToast("背景自動推播已關閉");
+        }
+        updateBgPushUI(OneSignal.User.PushSubscription.optedIn);
+      } catch (err) {
+        checkbox.checked = false;
+        alert("請先透過瀏覽器「加入主畫面」並從桌面圖示開啟 App，再開啟背景自動推播！");
+      }
+    });
   }
 
   // 每 30 秒檢查一次定時通知時間，每 5 分鐘自動背景同步資料檢查新公告
