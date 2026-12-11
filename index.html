@@ -10,28 +10,37 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
 
-  <!-- OneSignal v16 Web Push SDK -->
+  <!-- OneSignal v16 Web Push SDK（非阻塞載入） -->
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
-        serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
-        serviceWorkerParam: { scope: "/TYAI5133/push/onesignal/" },
-        allowLocalhostAsSecureOrigin: true
-      });
-
-      const pushToggle = document.getElementById("bgPushToggle");
-      if (pushToggle) {
-        pushToggle.checked = OneSignal.User.PushSubscription.optedIn;
-        OneSignal.User.PushSubscription.addEventListener("change", (event) => {
-          pushToggle.checked = event.current.optedIn;
+      try {
+        await OneSignal.init({
+          appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
+          serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
+          serviceWorkerParam: { scope: "/TYAI5133/push/onesignal/" },
+          allowLocalhostAsSecureOrigin: true
         });
+
+        const pushToggle = document.getElementById("bgPushToggle");
+        if (pushToggle) {
+          pushToggle.checked = OneSignal.User.PushSubscription.optedIn;
+          OneSignal.User.PushSubscription.addEventListener("change", (event) => {
+            pushToggle.checked = event.current.optedIn;
+          });
+        }
+      } catch (e) {
+        console.warn("OneSignal 初始化略過（不影響網頁操作）:", e);
       }
     });
 
     async function toggleBackgroundPush(checkbox) {
+      if (!window.OneSignalDeferred) {
+        checkbox.checked = false;
+        alert("推播模組尚未載入完成，請稍後再試。");
+        return;
+      }
       window.OneSignalDeferred.push(async function(OneSignal) {
         try {
           if (checkbox.checked) {
@@ -61,9 +70,7 @@
       --primary-light: #eff6ff;
       --danger: #ef4444;
       --danger-bg: #fef2f2;
-      --warning: #f59e0b;
-      --success: #10b981;
-      --nav-bg: rgba(255, 255, 255, 0.92);
+      --nav-bg: rgba(255, 255, 255, 0.95);
       --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
       --font-scale: 1;
     }
@@ -78,7 +85,7 @@
       --primary-light: rgba(59, 130, 246, 0.16);
       --danger: #f87171;
       --danger-bg: rgba(239, 68, 68, 0.15);
-      --nav-bg: rgba(30, 41, 59, 0.92);
+      --nav-bg: rgba(30, 41, 59, 0.95);
       --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
 
@@ -89,11 +96,10 @@
       color: var(--text);
       font-size: calc(16px * var(--font-scale));
       line-height: 1.55;
-      padding-bottom: 88px;
-      transition: background 0.25s, color 0.25s;
+      padding-bottom: 92px;
+      transition: background 0.2s, color 0.2s;
     }
 
-    /* 頂部標題列 */
     header {
       background: linear-gradient(135deg, #1d4ed8, #2563eb);
       color: #fff;
@@ -116,12 +122,9 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .refresh-btn:active { transform: scale(0.95); }
 
-    /* 主內容區 */
     main { max-width: 720px; margin: 0 auto; padding: 14px 14px 24px; }
 
-    /* 置頂緊急通知 */
     .urgent-banner {
       display: none;
       background: var(--danger-bg);
@@ -132,14 +135,11 @@
       margin-bottom: 14px;
       font-weight: 700;
       font-size: 0.94em;
-      animation: fadeIn 0.3s ease;
     }
     .urgent-banner.show { display: flex; gap: 10px; align-items: flex-start; }
 
-    /* 卡片與區塊 */
-    .tab-pane { display: none; animation: fadeIn 0.2s ease; }
+    .tab-pane { display: none; }
     .tab-pane.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
     .section-title {
       font-size: 0.92em;
@@ -160,7 +160,6 @@
       box-shadow: var(--shadow);
     }
 
-    /* 固定內建快捷整合 */
     .quick-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -184,19 +183,16 @@
       gap: 6px;
       cursor: pointer;
     }
-    .quick-btn:active { transform: scale(0.97); }
     .quick-icon { font-size: 1.45em; }
 
-    /* 每日分組日曆 */
     .day-group { margin-bottom: 16px; }
     .day-header {
       font-size: 0.95em;
       font-weight: 800;
       color: var(--primary);
-      padding: 4px 6px;
+      padding: 4px 6px 4px 10px;
       margin-bottom: 8px;
       border-left: 4px solid var(--primary);
-      padding-left: 10px;
     }
     .event-card {
       background: var(--card);
@@ -206,9 +202,7 @@
       margin-bottom: 8px;
       box-shadow: var(--shadow);
       cursor: pointer;
-      transition: border-color 0.2s;
     }
-    .event-card:hover { border-color: var(--primary); }
     .event-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .event-title { font-weight: 700; font-size: 1.02em; }
     .event-time { font-size: 0.82em; color: var(--primary); font-weight: 600; margin-top: 3px; }
@@ -223,11 +217,7 @@
       word-break: break-word;
     }
     .event-card.expanded .event-details { display: block; }
-    .event-actions {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 10px;
-    }
+    .event-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
     .hide-btn {
       background: transparent;
       border: 1px solid var(--border);
@@ -238,7 +228,6 @@
       cursor: pointer;
     }
 
-    /* 即時公告 */
     .board-content {
       white-space: pre-wrap;
       word-break: break-word;
@@ -255,13 +244,13 @@
       justify-content: space-between;
     }
 
-    /* 系統通知列表 */
     .notif-item {
       padding: 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--card);
       margin-bottom: 8px;
+      cursor: pointer;
     }
     .notif-item.unread {
       border-left: 4px solid var(--danger);
@@ -271,7 +260,6 @@
     .notif-body { font-size: 0.88em; color: var(--subtext); margin-top: 4px; }
     .notif-time { font-size: 0.76em; color: var(--subtext); margin-top: 6px; }
 
-    /* 設定頁元件 */
     .setting-row {
       display: flex;
       justify-content: space-between;
@@ -309,7 +297,6 @@
       cursor: pointer;
     }
 
-    /* Switch 開關樣式 */
     .switch { position: relative; display: inline-block; width: 48px; height: 26px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
@@ -323,18 +310,15 @@
     input:checked + .slider { background-color: var(--primary); }
     input:checked + .slider:before { transform: translateX(22px); }
 
-    /* 底部導覽列 */
     nav {
       position: fixed;
       bottom: 0; left: 0; right: 0;
       background: var(--nav-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-around;
       padding: 8px 4px calc(env(safe-area-inset-bottom, 6px) + 6px);
-      z-index: 60;
+      z-index: 9999;
     }
     .nav-item {
       position: relative;
@@ -381,12 +365,11 @@
         <div class="app-title" id="headerTitle">115電子甲</div>
         <div class="app-subtitle" id="headerSubtitle">班級事項與即時公告中心</div>
       </div>
-      <button class="refresh-btn" onclick="loadData(true)">↻ 重新整理</button>
+      <button type="button" class="refresh-btn" id="btnRefresh">↻ 重新整理</button>
     </div>
   </header>
 
   <main>
-    <!-- 置頂緊急通知 -->
     <div class="urgent-banner" id="urgentBanner">
       <span>🚨</span>
       <div id="urgentText"></div>
@@ -396,21 +379,20 @@
     <section id="tab-calendar" class="tab-pane active">
       <div class="section-title"><span>⚡ 快捷整合</span></div>
       <div class="quick-grid">
-        <a id="linkDoc" href="#" target="_blank" class="quick-btn">
+        <a id="linkDoc" href="#" target="_blank" rel="noopener" class="quick-btn">
           <span class="quick-icon">📋</span>
           <span>Google 即時看板</span>
         </a>
-        <a id="linkCal" href="https://calendar.google.com" target="_blank" class="quick-btn">
+        <a id="linkCal" href="https://calendar.google.com" target="_blank" rel="noopener" class="quick-btn">
           <span class="quick-icon">🗓️</span>
           <span>班級原始日曆</span>
         </a>
-        <button onclick="showInstallGuide()" class="quick-btn">
+        <button type="button" id="btnInstallGuide" class="quick-btn">
           <span class="quick-icon">📲</span>
           <span>加入手機主畫面</span>
         </button>
       </div>
 
-      <!-- 個人專屬捷徑列 -->
       <div id="customShortcutsContainer" style="display:none; margin-bottom:14px;">
         <div class="section-title"><span>⭐ 個人專屬捷徑</span></div>
         <div class="quick-grid" id="customShortcutsGrid"></div>
@@ -429,7 +411,7 @@
     <section id="tab-board" class="tab-pane">
       <div class="section-title">
         <span>📢 班級即時看板</span>
-        <a id="boardOpenExternal" href="#" target="_blank" style="color:var(--primary); text-decoration:none; font-size:0.9em;">開啟原文件 ↗</a>
+        <a id="boardOpenExternal" href="#" target="_blank" rel="noopener" style="color:var(--primary); text-decoration:none; font-size:0.9em;">開啟原文件 ↗</a>
       </div>
       <div class="card">
         <div class="board-meta">
@@ -444,7 +426,7 @@
     <section id="tab-notifications" class="tab-pane">
       <div class="section-title">
         <span>🔔 系統提醒紀錄</span>
-        <button class="btn-outline" onclick="markAllNotifsRead()">全部標為已讀</button>
+        <button type="button" class="btn-outline" id="btnMarkAllRead">全部標為已讀</button>
       </div>
       <div id="notificationsContainer">
         <div class="empty-state">目前沒有新的提醒紀錄</div>
@@ -461,7 +443,7 @@
             <div style="font-size:0.82em; color:var(--subtext);">iPhone 需先「加入主畫面」並從桌面開啟才能啟用</div>
           </div>
           <label class="switch">
-            <input type="checkbox" id="bgPushToggle" onchange="toggleBackgroundPush(this)">
+            <input type="checkbox" id="bgPushToggle">
             <span class="slider"></span>
           </label>
         </div>
@@ -471,7 +453,7 @@
             <div style="font-size:0.82em; color:var(--subtext);">偵測即時看板更新並寫入通知中心</div>
           </div>
           <label class="switch">
-            <input type="checkbox" id="optNotifyBoard" onchange="savePrefs()">
+            <input type="checkbox" id="optNotifyBoard">
             <span class="slider"></span>
           </label>
         </div>
@@ -481,9 +463,9 @@
             <div style="font-size:0.82em; color:var(--subtext);">設定每日整理明日行程的時間</div>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <input type="time" id="optDailyTime" value="20:00" onchange="savePrefs()">
+            <input type="time" id="optDailyTime" value="20:00">
             <label class="switch">
-              <input type="checkbox" id="optNotifyDaily" onchange="savePrefs()">
+              <input type="checkbox" id="optNotifyDaily">
               <span class="slider"></span>
             </label>
           </div>
@@ -494,7 +476,7 @@
       <div class="card">
         <div class="setting-row">
           <div style="font-weight:600;">外觀主題</div>
-          <select id="optTheme" onchange="savePrefs()">
+          <select id="optTheme">
             <option value="system">跟隨系統</option>
             <option value="light">日間亮色</option>
             <option value="dark">夜間深色</option>
@@ -502,7 +484,7 @@
         </div>
         <div class="setting-row">
           <div style="font-weight:600;">文字大小</div>
-          <select id="optFontSize" onchange="savePrefs()">
+          <select id="optFontSize">
             <option value="0.92">較小</option>
             <option value="1">標準</option>
             <option value="1.12">放大</option>
@@ -511,7 +493,7 @@
         </div>
         <div class="setting-row">
           <div style="font-weight:600;">預設啟動分頁</div>
-          <select id="optStartTab" onchange="savePrefs()">
+          <select id="optStartTab">
             <option value="calendar">近期日曆</option>
             <option value="board">即時公告</option>
             <option value="notifications">系統通知</option>
@@ -524,7 +506,7 @@
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
           <input type="text" id="newShortcutName" placeholder="名稱（例：課表）" style="flex:1; min-width:110px;">
           <input type="url" id="newShortcutUrl" placeholder="網址 https://..." style="flex:2; min-width:150px;">
-          <button class="btn" onclick="addCustomShortcut()">新增</button>
+          <button type="button" class="btn" id="btnAddShortcut">新增</button>
         </div>
         <div id="shortcutManageList"></div>
       </div>
@@ -538,21 +520,21 @@
 
   <!-- 底部導覽列 -->
   <nav>
-    <button class="nav-item active" data-tab="calendar" onclick="switchTab('calendar')">
+    <button type="button" class="nav-item active" data-tab="calendar">
       <span class="nav-icon">📅</span>
       <span>近期日曆</span>
     </button>
-    <button class="nav-item" data-tab="board" onclick="switchTab('board')">
+    <button type="button" class="nav-item" data-tab="board">
       <span class="badge" id="badge-board">●</span>
       <span class="nav-icon">📢</span>
       <span>即時公告</span>
     </button>
-    <button class="nav-item" data-tab="notifications" onclick="switchTab('notifications')">
+    <button type="button" class="nav-item" data-tab="notifications">
       <span class="badge" id="badge-notif">0</span>
       <span class="nav-icon">🔔</span>
       <span>系統通知</span>
     </button>
-    <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+    <button type="button" class="nav-item" data-tab="settings">
       <span class="nav-icon">⚙️</span>
       <span>個人設定</span>
     </button>
@@ -630,8 +612,10 @@
     function switchTab(tabId) {
       document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
       document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
-      document.getElementById("tab-" + tabId).classList.add("active");
-      document.querySelector(`.nav-item[data-tab="${tabId}"]`).classList.add("active");
+      const targetPane = document.getElementById("tab-" + tabId);
+      const targetNav = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
+      if (targetPane) targetPane.classList.add("active");
+      if (targetNav) targetNav.classList.add("active");
 
       if (tabId === "board" && appData && appData.boardText) {
         localStorage.setItem(STORAGE_KEYS.BOARD_HASH, hashStr(appData.boardText));
@@ -641,6 +625,9 @@
     }
 
     async function loadData(force = false) {
+      const btn = document.getElementById("btnRefresh");
+      if (btn) btn.textContent = "同步中...";
+
       const cached = localStorage.getItem(STORAGE_KEYS.CACHE);
       if (cached && !force) {
         try {
@@ -661,6 +648,8 @@
           document.getElementById("calendarContainer").innerHTML =
             '<div class="empty-state">網路連線異常，無法取得最新資料</div>';
         }
+      } finally {
+        if (btn) btn.textContent = "↻ 重新整理";
       }
     }
 
@@ -769,7 +758,7 @@
           ${g.items.map(ev => {
             const timeStr = ev.allDay ? "全天事項" : formatEventPeriod(ev.start, ev.end);
             return `
-              <div class="event-card" onclick="this.classList.toggle('expanded')">
+              <div class="event-card" data-ev-card>
                 <div class="event-top">
                   <div>
                     <div class="event-title">${escapeHtml(ev.title)}</div>
@@ -777,10 +766,10 @@
                   </div>
                   <span style="color:var(--subtext); font-size:0.85em;">▾</span>
                 </div>
-                <div class="event-details" onclick="event.stopPropagation()">
+                <div class="event-details">
                   <div>${ev.description ? escapeHtml(ev.description) : "無詳細說明"}</div>
                   <div class="event-actions">
-                    <button class="hide-btn" onclick="hideEvent('${escapeAttr(ev._uid)}', '${escapeAttr(ev.title)}')">🙈 個人隱藏此項</button>
+                    <button type="button" class="hide-btn" data-hide-id="${escapeAttr(ev._uid)}" data-hide-title="${escapeAttr(ev.title)}">🙈 個人隱藏此項</button>
                   </div>
                 </div>
               </div>
@@ -826,7 +815,7 @@
       box.innerHTML = list.map(item => `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
           <span>${escapeHtml(item.title)}</span>
-          <button class="btn-outline" onclick="unhideEvent('${escapeAttr(item.id)}')">恢復顯示</button>
+          <button type="button" class="btn-outline" data-unhide-id="${escapeAttr(item.id)}">恢復顯示</button>
         </div>
       `).join("");
     }
@@ -870,7 +859,7 @@
         return;
       }
       container.innerHTML = list.map(n => `
-        <div class="notif-item ${n.read ? "" : "unread"}" onclick="markOneRead(${n.id})">
+        <div class="notif-item ${n.read ? "" : "unread"}" data-notif-id="${n.id}">
           <div class="notif-title">${escapeHtml(n.title)}</div>
           <div class="notif-body">${escapeHtml(n.body)}</div>
           <div class="notif-time">${n.time}・${n.read ? "已讀" : "未讀（點擊標為已讀）"}</div>
@@ -878,7 +867,7 @@
       `).join("");
     }
     function markOneRead(id) {
-      const list = getNotifs().map(n => n.id === id ? { ...n, read: true } : n);
+      const list = getNotifs().map(n => n.id === Number(id) ? { ...n, read: true } : n);
       localStorage.setItem(STORAGE_KEYS.NOTIFS, JSON.stringify(list));
       renderNotifications();
     }
@@ -898,7 +887,7 @@
       renderShortcuts();
     }
     function deleteShortcut(id) {
-      const list = getShortcuts().filter(s => s.id !== id);
+      const list = getShortcuts().filter(s => s.id !== Number(id));
       localStorage.setItem(STORAGE_KEYS.SHORTCUTS, JSON.stringify(list));
       renderShortcuts();
     }
@@ -915,7 +904,7 @@
       }
       homeBox.style.display = "block";
       homeGrid.innerHTML = list.map(s => `
-        <a href="${escapeAttr(s.url)}" target="_blank" class="quick-btn">
+        <a href="${escapeAttr(s.url)}" target="_blank" rel="noopener" class="quick-btn">
           <span class="quick-icon">🔗</span>
           <span>${escapeHtml(s.name)}</span>
         </a>
@@ -924,7 +913,7 @@
       manageList.innerHTML = list.map(s => `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
           <span>${escapeHtml(s.name)}</span>
-          <button class="btn-outline" onclick="deleteShortcut(${s.id})">刪除</button>
+          <button type="button" class="btn-outline" data-del-shortcut="${s.id}">刪除</button>
         </div>
       `).join("");
     }
@@ -937,17 +926,73 @@
       return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m]));
     }
     function escapeAttr(str) {
-      return String(str || "").replace(/'/g, "\\'").replace(/"/g, """);
+      return String(str || "").replace(/"/g, """);
     }
 
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(err => console.log("SW register skipped:", err));
-    }
+    // 統一事件委派監聽器（確保所有動態與靜態按鈕100%可點擊）
+    document.addEventListener("DOMContentLoaded", () => {
+      // 底部導覽列切換
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
 
-    applyPrefs();
-    renderShortcuts();
-    switchTab(getPrefs().startTab);
-    loadData();
+      // 頂部與功能按鈕
+      document.getElementById("btnRefresh").addEventListener("click", () => loadData(true));
+      document.getElementById("btnInstallGuide").addEventListener("click", showInstallGuide);
+      document.getElementById("btnMarkAllRead").addEventListener("click", markAllNotifsRead);
+      document.getElementById("btnAddShortcut").addEventListener("click", addCustomShortcut);
+
+      // 設定頁開關與選單
+      document.getElementById("bgPushToggle").addEventListener("change", (e) => toggleBackgroundPush(e.target));
+      ["optNotifyBoard", "optDailyTime", "optNotifyDaily", "optTheme", "optFontSize", "optStartTab"].forEach(id => {
+        document.getElementById(id).addEventListener("change", savePrefs);
+      });
+
+      // 動態列表點擊委派
+      document.body.addEventListener("click", (e) => {
+        const hideBtn = e.target.closest("[data-hide-id]");
+        if (hideBtn) {
+          e.stopPropagation();
+          hideEvent(hideBtn.dataset.hideId, hideBtn.dataset.hideTitle);
+          return;
+        }
+        const unhideBtn = e.target.closest("[data-unhide-id]");
+        if (unhideBtn) {
+          unhideEvent(unhideBtn.dataset.unhideId);
+          return;
+        }
+        const delShortcutBtn = e.target.closest("[data-del-shortcut]");
+        if (delShortcutBtn) {
+          deleteShortcut(delShortcutBtn.dataset.delShortcut);
+          return;
+        }
+        const notifItem = e.target.closest("[data-notif-id]");
+        if (notifItem) {
+          markOneRead(notifItem.dataset.notifId);
+          return;
+        }
+        const evCard = e.target.closest("[data-ev-card]");
+        if (evCard && !e.target.closest(".event-details")) {
+          evCard.classList.toggle("expanded");
+        }
+      });
+
+      // 自動解除殘留的舊版根目錄 Service Worker（保留 OneSignal Worker）
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistrations().then(regs => {
+          for (const reg of regs) {
+            if (!reg.scope.includes("push/onesignal")) {
+              reg.unregister();
+            }
+          }
+        }).catch(() => {});
+      }
+
+      applyPrefs();
+      renderShortcuts();
+      switchTab(getPrefs().startTab);
+      loadData();
+    });
   </script>
 </body>
 </html>
