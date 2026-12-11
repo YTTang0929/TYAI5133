@@ -636,6 +636,17 @@
       font-family: inherit;
     }
     .custom-input.full { width: 100%; }
+    .days-input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .days-number-input {
+      width: 68px;
+      text-align: center;
+      font-weight: 700;
+    }
     .perm-status {
       font-size: 12px;
       padding: 8px 10px;
@@ -880,14 +891,26 @@
       </div>
     </div>
 
-    <!-- 3. 近期日曆顯示天數（由試算表移至個人端自訂，預設 2 天） -->
+    <!-- 3. 近期日曆顯示天數（自由輸入天數，預設 2 天） -->
     <div class="setting-card">
-      <div class="setting-title">📅 近期日曆顯示天數</div>
-      <div class="setting-desc">設定「近期日曆」分頁要預覽未來幾天的班級行程（預設 2 天）</div>
-      <div class="segmented-group" id="calDaysGroup">
-        <button class="seg-btn" data-val="2" onclick="setCalendarDaysPref('2')">2 天（預設）</button>
-        <button class="seg-btn" data-val="7" onclick="setCalendarDaysPref('7')">未來 7 天</button>
-        <button class="seg-btn" data-val="14" onclick="setCalendarDaysPref('14')">未來 14 天</button>
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">📅 近期日曆顯示天數</div>
+          <div class="setting-desc">自訂要預覽未來幾天的班級行程（1～30 天，預設 2 天）</div>
+        </div>
+        <div class="days-input-group">
+          <input
+            type="number"
+            id="customCalDaysInput"
+            class="custom-input days-number-input"
+            min="1"
+            max="30"
+            value="2"
+            onchange="saveCustomCalendarDays()"
+          />
+          <span style="font-size:13px;font-weight:600;color:var(--muted)">天</span>
+          <button type="button" class="btn-mini" onclick="saveCustomCalendarDays(2)">重設</button>
+        </div>
       </div>
     </div>
 
@@ -1016,7 +1039,9 @@
 
     document.documentElement.style.setProperty("--font-scale", prefs.fontScale || "1");
 
-    document.querySelectorAll("#calDaysGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === String(prefs.calendarDays || "2")));
+    const calDaysInput = document.getElementById("customCalDaysInput");
+    if (calDaysInput) calDaysInput.value = prefs.calendarDays || "2";
+
     document.querySelectorAll("#themeGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.theme));
     document.querySelectorAll("#fontGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === String(prefs.fontScale)));
     document.querySelectorAll("#startPageGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.startPage));
@@ -1037,9 +1062,18 @@
     showToast("個人設定已儲存 ✓");
   }
 
-  function setCalendarDaysPref(days) {
-    setPref("calendarDays", String(days));
+  function saveCustomCalendarDays(forceVal) {
+    const input = document.getElementById("customCalDaysInput");
+    let days = typeof forceVal === "number" ? forceVal : parseInt(input.value, 10);
+    if (isNaN(days) || days < 1) days = 1;
+    if (days > 30) days = 30;
+    input.value = days;
+
+    const prefs = getPrefs();
+    prefs.calendarDays = String(days);
+    savePrefs(prefs);
     renderCalendar();
+    showToast(`近期日曆已設為顯示未來 ${days} 天 ✓`);
   }
 
   /* 系統通知權限與發送邏輯 */
@@ -1104,22 +1138,19 @@
   async function pushSystemNotification(title, body, tag = "115ee-notify") {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
     try {
+      // 直接使用 Notification 物件，避免因根路徑無 Service Worker 導致 navigator.serviceWorker.ready 永久卡死
+      const n = new Notification(title, { body, tag });
+      n.onclick = () => {
+        window.focus();
+        n.close();
+      };
+    } catch (e) {
       if ("serviceWorker" in navigator) {
-        const reg = await navigator.serviceWorker.ready;
+        const reg = await navigator.serviceWorker.getRegistration();
         if (reg && reg.showNotification) {
-          await reg.showNotification(title, {
-            body,
-            tag,
-            renotify: true
-          });
-          return;
+          await reg.showNotification(title, { body, tag, renotify: true });
         }
       }
-      new Notification(title, { body, tag });
-    } catch (e) {
-      try {
-        new Notification(title, { body, tag });
-      } catch (err) {}
     }
   }
 
@@ -1132,7 +1163,7 @@
       "您的個人通知功能已正常啟用，有新公告或定時提醒時將會自動通知您！",
       "115ee-test"
     );
-    showToast("已發送測試通知！");
+    showToast("已發送測試通知！（若未彈出請檢查系統勿擾模式）");
   }
 
   function checkNewBoardNotifications() {
@@ -1202,7 +1233,9 @@
     }
 
     await pushSystemNotification(`⏰ ${appTitle}｜${prefix}`, body, "115ee-daily");
-    if (isPreview) showToast("已發送定時提醒預覽！");
+    if (isPreview) {
+      showToast(`已發送預覽（明日共 ${tomorrowEvents.length} 項事項）`);
+    }
   }
 
   function checkScheduledNotification() {
@@ -1496,8 +1529,7 @@
              desc.includes(kw);
     });
 
-    // 優先讀取個人設定中的「近期日曆顯示天數」，預設 2 天
-    const totalDays = Math.max(parseInt(prefs.calendarDays, 10) || parseInt(appData.calendarDays, 10) || 2, 1);
+    const totalDays = Math.min(Math.max(parseInt(prefs.calendarDays, 10) || 2, 1), 30);
 
     const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
     const now = new Date();
@@ -1640,7 +1672,7 @@
     const t = document.getElementById("toast");
     t.textContent = msg;
     t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 2400);
+    setTimeout(() => t.classList.remove("show"), 2600);
   }
 
   function showInstallTip() {
