@@ -986,9 +986,16 @@
     settings: "⚙️ 個人設定"
   };
 
-  /* 註冊極簡 sw.js 以支援手機系統通知橫幅（不與 OneSignal 子路徑衝突） */
+  /* 清理舊版根路徑 sw.js 並註冊至獨立虛擬路徑，絕不干擾 OneSignal 背景推播 */
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js", { scope: "/TYAI5133/" }).catch(() => {});
+    navigator.serviceWorker.getRegistrations().then(regs => {
+      for (const reg of regs) {
+        if (reg.scope.endsWith("/TYAI5133/")) {
+          reg.unregister();
+        }
+      }
+      navigator.serviceWorker.register("sw.js", { scope: "/TYAI5133/local-notify/" }).catch(() => {});
+    }).catch(() => {});
   }
 
   /* 雙向同步頂部與抽屜搜尋框 */
@@ -1149,10 +1156,10 @@
       return false;
     }
 
-    // 1. 優先透過 sw.js 發送（手機版 Chrome 與 Android PWA 必備，會在通知欄跳出原生橫幅）
+    // 1. 透過獨立路徑的 sw.js 發送（手機版 Chrome 與 Android PWA 必備）
     if ("serviceWorker" in navigator) {
       try {
-        const reg = await navigator.serviceWorker.getRegistration("/TYAI5133/") || await navigator.serviceWorker.getRegistration();
+        const reg = await navigator.serviceWorker.getRegistration("/TYAI5133/local-notify/") || await navigator.serviceWorker.getRegistration();
         if (reg && reg.showNotification) {
           await reg.showNotification(title, {
             body: body,
