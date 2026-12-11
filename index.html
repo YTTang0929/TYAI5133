@@ -559,8 +559,7 @@
   </nav>
 
   <script>
-    // ================= 請將下方網址替換成你的 Google Apps Script 部署網址 =================
-    const GAS_API_URL = "你的GAS_WEB_APP_URL";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzU0YP4vja3LRMBBGiZpafa0QxnhMo-sT-LBRqTjZzxSYOzM15Xeoh0APuEKoYerRz_hg/exec";
 
     const STORAGE_KEYS = {
       PREFS: "tyai5133_prefs_v2",
@@ -573,7 +572,6 @@
 
     let appData = null;
 
-    // 簡單字串雜湊（用於判斷公告內容是否變更）
     function hashStr(str) {
       let hash = 0;
       for (let i = 0; i < str.length; i++) {
@@ -583,7 +581,6 @@
       return String(hash);
     }
 
-    // 載入個人偏好設定
     function getPrefs() {
       const defaults = {
         theme: "system",
@@ -630,7 +627,6 @@
       applyPrefs();
     }
 
-    // 分頁切換（切到即時公告時自動標記已讀並消除小紅點）
     function switchTab(tabId) {
       document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
       document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
@@ -644,7 +640,6 @@
       }
     }
 
-    // 載入後端資料
     async function loadData(force = false) {
       const cached = localStorage.getItem(STORAGE_KEYS.CACHE);
       if (cached && !force) {
@@ -652,12 +647,6 @@
           appData = JSON.parse(cached);
           renderAll();
         } catch {}
-      }
-
-      if (!GAS_API_URL || GAS_API_URL.includes("你的GAS")) {
-        document.getElementById("calendarContainer").innerHTML =
-          '<div class="empty-state">⚠️ 尚未填入 Google Apps Script 網址，請在 index.html 設定 GAS_API_URL。</div>';
-        return;
       }
 
       try {
@@ -678,7 +667,6 @@
     function renderAll() {
       if (!appData) return;
 
-      // 標題與副標題
       if (appData.title) {
         document.getElementById("headerTitle").textContent = appData.title;
         document.title = appData.title + "｜班級事項中心";
@@ -687,7 +675,6 @@
         document.getElementById("headerSubtitle").textContent = appData.subtitle;
       }
 
-      // 快捷連結
       if (appData.docUrl) {
         document.getElementById("linkDoc").href = appData.docUrl;
         document.getElementById("boardOpenExternal").href = appData.docUrl;
@@ -697,7 +684,6 @@
           "https://calendar.google.com/calendar/embed?src=" + encodeURIComponent(appData.calendarId);
       }
 
-      // 置頂緊急通知
       const urgentBanner = document.getElementById("urgentBanner");
       if (appData.urgentNotice && appData.urgentNotice.trim() !== "") {
         document.getElementById("urgentText").textContent = appData.urgentNotice;
@@ -706,7 +692,6 @@
         urgentBanner.classList.remove("show");
       }
 
-      // 渲染即時公告與未讀紅點
       const boardText = appData.boardText || "目前沒有即時公告內容。";
       document.getElementById("boardContent").textContent = boardText;
       const currentHash = hashStr(boardText);
@@ -725,7 +710,6 @@
         document.getElementById("boardReadStatus").textContent = "已讀";
       }
 
-      // 渲染日曆（明天起算指定天數，每日分組）
       renderCalendar(appData.events || [], appData.daysAhead || 7);
       renderNotifications();
       renderHiddenEvents();
@@ -743,7 +727,6 @@
       const tomorrowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
       const rangeEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1 + Number(daysAhead), 0, 0, 0);
 
-      // 依日期分組（含跨日活動展開）
       const groups = {};
       const weekDays = ["日", "一", "二", "三", "四", "五", "六"];
 
@@ -817,7 +800,6 @@
       return `${fmt(s)} ～ ${fmt(e)}`;
     }
 
-    // 個人隱藏事項管理
     function getHiddenEvents() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.HIDDEN) || "[]"); } catch { return []; }
     }
@@ -849,7 +831,6 @@
       `).join("");
     }
 
-    // 本地通知紀錄管理
     function getNotifs() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTIFS) || "[]"); } catch { return []; }
     }
@@ -902,7 +883,6 @@
       renderNotifications();
     }
 
-    // 個人專屬捷徑
     function getShortcuts() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.SHORTCUTS) || "[]"); } catch { return []; }
     }
@@ -960,12 +940,10 @@
       return String(str || "").replace(/'/g, "\\'").replace(/"/g, """);
     }
 
-    // 註冊離線 Service Worker
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(err => console.log("SW register skipped:", err));
     }
 
-    // 啟動初始化
     applyPrefs();
     renderShortcuts();
     switchTab(getPrefs().startTab);
