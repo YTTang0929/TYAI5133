@@ -86,7 +86,7 @@
     .title-wrap h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; white-space: nowrap; }
     .updated-time { font-size: 11px; color: #cbd5e1; margin-top: 3px; white-space: nowrap; }
 
-    /* 頂部搜尋框（桌面 / 寬螢幕顯示於紅框處） */
+    /* 頂部搜尋框（桌面 / 寬螢幕顯示） */
     .header-search-wrap {
       position: relative;
       display: flex;
@@ -135,7 +135,7 @@
     }
     .search-clear-btn.visible { display: flex; }
 
-    /* 手機窄螢幕（空間不足時自動隱藏頂部搜尋框，改由抽屜選單顯示） */
+    /* 手機窄螢幕搜尋框（移入抽屜選單） */
     .drawer-search-box {
       display: none;
       padding: 12px 12px 4px;
@@ -611,7 +611,7 @@
     input:checked + .slider { background-color: var(--primary); }
     input:checked + .slider:before { transform: translateX(20px); }
 
-    /* 定時提醒表單 */
+    /* 定時提醒與輸入框 */
     .sub-panel {
       margin-top: 12px;
       padding-top: 12px;
@@ -1078,7 +1078,7 @@
     showToast(`近期日曆已設為顯示未來 ${days} 天 ✓`);
   }
 
-  /* 系統通知權限與發送邏輯 */
+  /* 系統通知權限與發送邏輯（支援手機 PWA Service Worker 與桌面瀏覽器雙軌發送） */
   function updateNotifyPermissionUI() {
     const label = document.getElementById("notifyPermLabel");
     if (!("Notification" in window)) {
@@ -1102,7 +1102,7 @@
     }
     if (Notification.permission === "granted") return true;
     if (Notification.permission === "denied") {
-      alert("您先前封鎖了網站通知權限，請到手機瀏覽器的「網站設定 → 通知」中改為允許。");
+      alert("您先前封鎖了網站通知權限，請到手機或電腦瀏覽器的「網站設定 → 通知」中改為允許。");
       return false;
     }
     const result = await Notification.requestPermission();
@@ -1138,20 +1138,41 @@
   }
 
   async function pushSystemNotification(title, body, tag = "115ee-notify") {
-    if (!("Notification" in window) || Notification.permission !== "granted") return;
-    try {
-      // 直接使用 Notification 物件，避免因根路徑無 Service Worker 導致 navigator.serviceWorker.ready 永久卡死
-      const n = new Notification(title, { body, tag });
-      n.onclick = () => {
-        window.focus();
-        n.close();
-      };
-    } catch (e) {
-      if ("serviceWorker" in navigator) {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg && reg.showNotification) {
-          await reg.showNotification(title, { body, tag, renotify: true });
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+      alert(`${title}\n\n${body}`);
+      return;
+    }
+
+    let sent = false;
+    if ("serviceWorker" in navigator) {
+      try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        if (regs && regs.length > 0 && regs[0].showNotification) {
+          await regs[0].showNotification(title, {
+            body: body,
+            icon: "icon-512.png",
+            tag: tag,
+            renotify: true
+          });
+          sent = true;
         }
+      } catch (e) {}
+    }
+
+    if (!sent) {
+      try {
+        const n = new Notification(title, {
+          body: body,
+          icon: "icon-512.png",
+          tag: tag
+        });
+        n.onclick = () => {
+          window.focus();
+          n.close();
+        };
+        sent = true;
+      } catch (e) {
+        alert(`${title}\n\n${body}`);
       }
     }
   }
@@ -1165,7 +1186,7 @@
       "您的個人通知功能已正常啟用，有新公告或定時提醒時將會自動通知您！",
       "115ee-test"
     );
-    showToast("已發送測試通知！（若未彈出請檢查系統勿擾模式）");
+    showToast("已發送測試通知！");
   }
 
   function checkNewBoardNotifications() {
