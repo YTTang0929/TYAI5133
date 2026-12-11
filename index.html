@@ -52,7 +52,8 @@
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
     }
     .header-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .header-left { display: flex; align-items: center; gap: 12px; }
+    .header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .btn-menu {
       position: relative;
       background: rgba(255,255,255,0.14);
@@ -79,8 +80,110 @@
       border-radius: 50%;
       display: none;
     }
-    .title-wrap h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; }
-    .updated-time { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
+    .title-wrap { min-width: 0; }
+    .title-wrap h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; white-space: nowrap; }
+    .updated-time { font-size: 11px; color: #cbd5e1; margin-top: 3px; white-space: nowrap; }
+
+    /* 頂部搜尋框（桌面 / 寬螢幕顯示於紅框處） */
+    .header-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 240px;
+    }
+    .header-search-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 7px 30px 7px 32px;
+      border-radius: 999px;
+      font-size: 13px;
+      outline: none;
+      transition: background 0.2s, border-color 0.2s, width 0.2s;
+    }
+    .header-search-input::placeholder { color: rgba(255, 255, 255, 0.72); }
+    .header-search-input:focus {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: rgba(255, 255, 255, 0.55);
+      width: 270px;
+    }
+    .search-icon-prefix {
+      position: absolute;
+      left: 11px;
+      font-size: 13px;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .search-clear-btn {
+      position: absolute;
+      right: 8px;
+      background: rgba(255, 255, 255, 0.22);
+      border: none;
+      color: #fff;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 11px;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .search-clear-btn.visible { display: flex; }
+
+    /* 手機窄螢幕（空間不足時自動隱藏頂部搜尋框，改由抽屜選單顯示） */
+    .drawer-search-box {
+      display: none;
+      padding: 12px 12px 4px;
+      position: relative;
+    }
+    .drawer-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .drawer-search-input {
+      width: 100%;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--dark);
+      padding: 9px 32px 9px 34px;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+    }
+    .drawer-search-input:focus { border-color: var(--primary); }
+    .drawer-search-icon {
+      position: absolute;
+      left: 11px;
+      font-size: 14px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .drawer-search-clear {
+      position: absolute;
+      right: 8px;
+      background: var(--border);
+      border: none;
+      color: var(--muted);
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 11px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .drawer-search-clear.visible { display: flex; }
+
+    @media (max-width: 640px) {
+      .header-search-wrap { display: none; }
+      .drawer-search-box { display: block; }
+    }
+
     .btn-refresh {
       background: rgba(255,255,255,0.16);
       border: 1px solid rgba(255,255,255,0.25);
@@ -589,6 +692,23 @@
     </div>
     <button class="btn-close-drawer" onclick="toggleDrawer(false)" aria-label="關閉選單">✕</button>
   </div>
+
+  <!-- 手機版空間不足時顯示的搜尋框 -->
+  <div class="drawer-search-box">
+    <div class="drawer-search-wrap">
+      <span class="drawer-search-icon">🔍</span>
+      <input
+        type="text"
+        id="drawerSearchInput"
+        class="drawer-search-input"
+        placeholder="搜尋公告、科目或日曆..."
+        oninput="handleSearchInput(this.value)"
+        onkeydown="if(event.key==='Enter') toggleDrawer(false)"
+      />
+      <button type="button" id="drawerSearchClear" class="drawer-search-clear" onclick="clearSearch()" aria-label="清除搜尋">✕</button>
+    </div>
+  </div>
+
   <nav class="drawer-nav">
     <button class="nav-item active" id="nav-board" onclick="selectPage('board')">
       <span class="nav-label">📌 即時公告</span>
@@ -622,7 +742,22 @@
         <div class="updated-time" id="updatedTime">資料連線中...</div>
       </div>
     </div>
-    <button class="btn-refresh" onclick="loadData(true)">↻ 重新整理</button>
+
+    <div class="header-right">
+      <!-- 電腦 / 寬螢幕顯示的頂部搜尋框 -->
+      <div class="header-search-wrap">
+        <span class="search-icon-prefix">🔍</span>
+        <input
+          type="text"
+          id="headerSearchInput"
+          class="header-search-input"
+          placeholder="搜尋公告、科目或日曆..."
+          oninput="handleSearchInput(this.value)"
+        />
+        <button type="button" id="headerSearchClear" class="search-clear-btn" onclick="clearSearch()" aria-label="清除搜尋">✕</button>
+      </div>
+      <button class="btn-refresh" onclick="loadData(true)">↻ 重新整理</button>
+    </div>
   </div>
 </header>
 
@@ -634,6 +769,7 @@
   <div id="view-board">
     <div class="toolbar">
       <span id="boardCount">載入公告中...</span>
+      <button class="btn-mini" id="btnClearBoardSearch" onclick="clearSearch()" style="display:none">清除篩選</button>
     </div>
     <div id="boardList"></div>
   </div>
@@ -642,7 +778,10 @@
   <div id="view-calendar" style="display:none">
     <div class="toolbar">
       <span id="calRangeLabel">班級日程（點擊展開說明，點 👁️ 可個人隱藏）</span>
-      <button class="btn-mini" id="btnRestoreHidden" onclick="restoreAllHiddenEvents()" style="display:none">恢復隱藏項</button>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn-mini" id="btnClearCalSearch" onclick="clearSearch()" style="display:none">清除篩選</button>
+        <button class="btn-mini" id="btnRestoreHidden" onclick="restoreAllHiddenEvents()" style="display:none">恢復隱藏項</button>
+      </div>
     </div>
     <div id="calendarList"></div>
   </div>
@@ -655,7 +794,7 @@
         📄 Google 即時看板
         <span>開啟原始文件編輯或檢視</span>
       </a>
-      <a class="link-card" href="https://accounts.google.com/ServiceLogin?service=cl&amp;passive=1209600&amp;continue=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei&amp;followup=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei" target="_blank">
+      <a class="link-card" href="https://accounts.google.com/ServiceLogin?service=cl&passive=1209600&continue=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei&followup=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei" target="_blank">
         📅 Google 班級原始日曆
         <span>開啟完整月曆檢視所有排程</span>
       </a>
@@ -797,6 +936,7 @@
     docUrl: ""
   };
   let currentPage = "board";
+  let searchQuery = "";
   const STORAGE_KEY = "115ee_read_hashes_v6";
   const PREFS_KEY = "115ee_personal_prefs_v2";
   const NOTIFIED_HASHES_KEY = "115ee_notified_hashes_v1";
@@ -807,6 +947,31 @@
     links: "🔗 快捷整合",
     settings: "⚙️ 個人設定"
   };
+
+  /* 雙向同步頂部與抽屜搜尋框 */
+  function handleSearchInput(val) {
+    searchQuery = (val || "").trim();
+    const headerInput = document.getElementById("headerSearchInput");
+    const drawerInput = document.getElementById("drawerSearchInput");
+    if (headerInput && headerInput.value !== val) headerInput.value = val;
+    if (drawerInput && drawerInput.value !== val) drawerInput.value = val;
+
+    const hasText = searchQuery.length > 0;
+    document.getElementById("headerSearchClear").classList.toggle("visible", hasText);
+    document.getElementById("drawerSearchClear").classList.toggle("visible", hasText);
+
+    // 若在「快捷整合」或「個人設定」輸入搜尋，自動切換到「即時公告」顯示搜尋結果
+    if (hasText && currentPage !== "board" && currentPage !== "calendar") {
+      selectPage("board", true);
+    }
+
+    renderBoard();
+    renderCalendar();
+  }
+
+  function clearSearch() {
+    handleSearchInput("");
+  }
 
   function getPrefs() {
     const defaults = {
@@ -1048,14 +1213,14 @@
     document.getElementById("drawerBackdrop").classList.toggle("open", open);
   }
 
-  function selectPage(page) {
+  function selectPage(page, keepDrawerOpen = false) {
     currentPage = page;
     ["board", "calendar", "links", "settings"].forEach(p => {
       document.getElementById(`view-${p}`).style.display = p === page ? "block" : "none";
       document.getElementById(`nav-${p}`).classList.toggle("active", p === page);
     });
     document.getElementById("pageHeaderTitle").textContent = PAGE_TITLES[page];
-    toggleDrawer(false);
+    if (!keepDrawerOpen) toggleDrawer(false);
 
     if (page === "board" && appData.board && appData.board.length > 0) {
       setTimeout(() => autoMarkBoardAsRead(), 1200);
@@ -1135,13 +1300,15 @@
       document.querySelectorAll(".new-pill").forEach(el => {
         el.outerHTML = '<span style="font-size:12px;color:var(--muted)">已讀</span>';
       });
-      document.getElementById("boardCount").textContent = `共 ${appData.board.length} 則公告`;
+      if (!searchQuery) {
+        document.getElementById("boardCount").textContent = `共 ${appData.board.length} 則公告`;
+      }
     }
   }
 
   function linkify(text) {
     if (!text) return "";
-    const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const escaped = text.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
     return escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" onclick="event.stopPropagation()">$1</a>');
   }
 
@@ -1171,20 +1338,43 @@
 
   function renderBoard() {
     const listEl = document.getElementById("boardList");
+    const btnClear = document.getElementById("btnClearBoardSearch");
     const readSet = getReadSet();
-    let unreadCount = 0;
+    let totalUnread = 0;
 
-    if (!appData.board || appData.board.length === 0) {
+    const allBoard = appData.board || [];
+    allBoard.forEach(item => {
+      if (!readSet.has(getItemHash(item))) totalUnread++;
+    });
+
+    const kw = searchQuery.toLowerCase();
+    btnClear.style.display = kw ? "inline-block" : "none";
+
+    const filtered = kw
+      ? allBoard.filter(item =>
+          (item.category || "").toLowerCase().includes(kw) ||
+          (item.content || "").toLowerCase().includes(kw) ||
+          (item.deadline || "").toLowerCase().includes(kw)
+        )
+      : allBoard;
+
+    if (allBoard.length === 0) {
       listEl.innerHTML = '<div class="empty">目前沒有最新公告事項 🎉</div>';
       document.getElementById("boardCount").textContent = "共 0 則公告";
       updateAppBadge(0);
       return;
     }
 
-    listEl.innerHTML = appData.board.map((item) => {
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="empty">找不到符合「${searchQuery.replace(/</g, "<")}」的公告 🔍</div>`;
+      document.getElementById("boardCount").textContent = `搜尋「${searchQuery}」：共 0 則結果`;
+      updateAppBadge(totalUnread);
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((item) => {
       const hash = getItemHash(item);
       const isUnread = !readSet.has(hash);
-      if (isUnread) unreadCount++;
       return `
         <div class="card ${isUnread ? "unread" : ""}">
           <div class="card-header">
@@ -1197,14 +1387,18 @@
       `;
     }).join("");
 
-    document.getElementById("boardCount").textContent = unreadCount > 0
-      ? `共 ${appData.board.length} 則公告（${unreadCount} 則新公告）`
-      : `共 ${appData.board.length} 則公告`;
-    updateAppBadge(unreadCount);
+    if (kw) {
+      document.getElementById("boardCount").textContent = `搜尋「${searchQuery}」：找到 ${filtered.length} / ${allBoard.length} 則公告`;
+    } else {
+      document.getElementById("boardCount").textContent = totalUnread > 0
+        ? `共 ${allBoard.length} 則公告（${totalUnread} 則新公告）`
+        : `共 ${allBoard.length} 則公告`;
+    }
+    updateAppBadge(totalUnread);
 
     checkNewBoardNotifications();
 
-    if (currentPage === "board" && unreadCount > 0) {
+    if (currentPage === "board" && totalUnread > 0) {
       setTimeout(() => autoMarkBoardAsRead(), 1500);
     }
   }
@@ -1261,6 +1455,7 @@
     const calEl = document.getElementById("calendarList");
     const calBadge = document.getElementById("calBadge");
     const calRangeLabel = document.getElementById("calRangeLabel");
+    const btnClearCal = document.getElementById("btnClearCalSearch");
     const prefs = getPrefs();
     const hiddenSet = new Set(prefs.hiddenEvents || []);
     const btnRestore = document.getElementById("btnRestoreHidden");
@@ -1272,7 +1467,18 @@
       btnRestore.style.display = "none";
     }
 
-    const events = (appData.calendar || []).filter(ev => !hiddenSet.has(ev.title));
+    const kw = searchQuery.toLowerCase();
+    btnClearCal.style.display = kw ? "inline-block" : "none";
+
+    const events = (appData.calendar || []).filter(ev => {
+      if (hiddenSet.has(ev.title)) return false;
+      if (!kw) return true;
+      const desc = stripHtml(ev.description).toLowerCase();
+      return (ev.title || "").toLowerCase().includes(kw) ||
+             (ev.location || "").toLowerCase().includes(kw) ||
+             desc.includes(kw);
+    });
+
     const totalDays = Math.max(parseInt(appData.calendarDays, 10) || 7, 1);
 
     const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
@@ -1302,7 +1508,9 @@
 
     const firstDay = daysList[0].dateLabel.split(" ")[0];
     const lastDay = daysList[daysList.length - 1].dateLabel.split(" ")[0];
-    calRangeLabel.textContent = `${firstDay} ～ ${lastDay}（點項目看說明）`;
+    calRangeLabel.textContent = kw
+      ? `搜尋「${searchQuery}」：共 ${events.length} 項符合行程`
+      : `${firstDay} ～ ${lastDay}（點項目看說明）`;
     calBadge.textContent = `${totalDays}天`;
     calBadge.style.display = "inline-block";
 
@@ -1318,7 +1526,7 @@
               const cleanDesc = stripHtml(ev.description);
               const safeTitle = ev.title.replace(/'/g, "\\'");
               return `
-                <div class="ev-accordion" onclick="toggleEventAccordion(this)">
+                <div class="ev-accordion ${kw ? "open" : ""}" onclick="toggleEventAccordion(this)">
                   <div class="ev-summary">
                     <div class="ev-summary-left">
                       <span class="ev-time">${ev.timeLabel || "全天"}</span>
@@ -1340,7 +1548,7 @@
               `;
             }).join("")}
           </div>
-        ` : `<div class="day-empty">當日無排定班級事項</div>`}
+        ` : `<div class="day-empty">${kw ? "當日無符合關鍵字的事項" : "當日無排定班級事項"}</div>`}
       </div>
     `).join("");
   }
