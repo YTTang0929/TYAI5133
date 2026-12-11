@@ -1,11 +1,6 @@
-self.addEventListener("install", (e) => {
-  self.skipWaiting();
-});
-
-self.addEventListener("activate", (e) => {
-  e.waitUntil(clients.claim());
-});
-
-self.addEventListener("fetch", (e) => {
-  e.respondWith(fetch(e.request));
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(clients.openWindow("/TYAI5133/"));
 });
