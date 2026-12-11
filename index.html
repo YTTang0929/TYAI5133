@@ -686,6 +686,8 @@
       pointer-events: none;
       transition: opacity 0.2s;
       z-index: 60;
+      max-width: 90vw;
+      text-align: center;
     }
     .toast.show { opacity: 1; }
     .empty { text-align: center; padding: 48px 16px; color: var(--muted); font-size: 14px; }
@@ -984,6 +986,11 @@
     settings: "⚙️ 個人設定"
   };
 
+  /* 註冊極簡 sw.js 以支援手機系統通知橫幅（不與 OneSignal 子路徑衝突） */
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js", { scope: "/TYAI5133/" }).catch(() => {});
+  }
+
   /* 雙向同步頂部與抽屜搜尋框 */
   function handleSearchInput(val) {
     searchQuery = (val || "").trim();
@@ -1078,7 +1085,7 @@
     showToast(`近期日曆已設為顯示未來 ${days} 天 ✓`);
   }
 
-  /* 系統通知權限與發送邏輯（支援手機 PWA Service Worker 與桌面瀏覽器雙軌發送） */
+  /* 系統通知權限與原生橫幅發送 */
   function updateNotifyPermissionUI() {
     const label = document.getElementById("notifyPermLabel");
     if (!("Notification" in window)) {
@@ -1097,12 +1104,12 @@
 
   async function requestNotifyPermissionIfNeeded() {
     if (!("Notification" in window)) {
-      alert("您的瀏覽器目前不支援系統通知功能，建議先將網頁「加入主畫面」後再開啟。");
+      showToast("此瀏覽器不支援系統通知，請先「加入主畫面」");
       return false;
     }
     if (Notification.permission === "granted") return true;
     if (Notification.permission === "denied") {
-      alert("您先前封鎖了網站通知權限，請到手機或電腦瀏覽器的「網站設定 → 通知」中改為允許。");
+      showToast("通知權限已被封鎖，請到手機網站設定開啟允許");
       return false;
     }
     const result = await Notification.requestPermission();
@@ -1139,41 +1146,40 @@
 
   async function pushSystemNotification(title, body, tag = "115ee-notify") {
     if (!("Notification" in window) || Notification.permission !== "granted") {
-      alert(`${title}\n\n${body}`);
-      return;
+      return false;
     }
 
-    let sent = false;
+    // 1. 優先透過 sw.js 發送（手機版 Chrome 與 Android PWA 必備，會在通知欄跳出原生橫幅）
     if ("serviceWorker" in navigator) {
       try {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        if (regs && regs.length > 0 && regs[0].showNotification) {
-          await regs[0].showNotification(title, {
+        const reg = await navigator.serviceWorker.getRegistration("/TYAI5133/") || await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, {
             body: body,
             icon: "icon-512.png",
+            badge: "icon-512.png",
             tag: tag,
             renotify: true
           });
-          sent = true;
+          return true;
         }
       } catch (e) {}
     }
 
-    if (!sent) {
-      try {
-        const n = new Notification(title, {
-          body: body,
-          icon: "icon-512.png",
-          tag: tag
-        });
-        n.onclick = () => {
-          window.focus();
-          n.close();
-        };
-        sent = true;
-      } catch (e) {
-        alert(`${title}\n\n${body}`);
-      }
+    // 2. 備援：桌面版標準 Notification
+    try {
+      const n = new Notification(title, {
+        body: body,
+        icon: "icon-512.png",
+        tag: tag
+      });
+      n.onclick = () => {
+        window.focus();
+        n.close();
+      };
+      return true;
+    } catch (e) {
+      return false;
     }
   }
 
@@ -1181,12 +1187,12 @@
     const granted = await requestNotifyPermissionIfNeeded();
     if (!granted) return;
     const appTitle = appData.appTitle || "115電子甲";
-    await pushSystemNotification(
+    const ok = await pushSystemNotification(
       `🔔 ${appTitle} 通知測試成功`,
       "您的個人通知功能已正常啟用，有新公告或定時提醒時將會自動通知您！",
       "115ee-test"
     );
-    showToast("已發送測試通知！");
+    showToast(ok ? "已發送系統通知，請看螢幕上方通知欄！" : "通知發送失敗，請檢查手機系統通知權限");
   }
 
   function checkNewBoardNotifications() {
@@ -1255,9 +1261,9 @@
       body = `明天共有 ${tomorrowEvents.length} 項事項：\n${titles}`;
     }
 
-    await pushSystemNotification(`⏰ ${appTitle}｜${prefix}`, body, "115ee-daily");
+    const ok = await pushSystemNotification(`⏰ ${appTitle}｜${prefix}`, body, "115ee-daily");
     if (isPreview) {
-      showToast(`已發送預覽（明日共 ${tomorrowEvents.length} 項事項）`);
+      showToast(ok ? `已發送通知橫幅（明日共 ${tomorrowEvents.length} 項）` : "無法彈出橫幅，請檢查手機 Chrome 通知設定");
     }
   }
 
@@ -1695,22 +1701,11 @@
     const t = document.getElementById("toast");
     t.textContent = msg;
     t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 2600);
+    setTimeout(() => t.classList.remove("show"), 2800);
   }
 
   function showInstallTip() {
     alert("📲 安裝到手機桌面教學：\n\n• iPhone (Safari)：點下方「分享」圖示 → 選擇「加入主畫面」\n• Android (Chrome)：點右上角「⋮」選單 → 選擇「加到主畫面」\n\n加入後免重簽永久有效，並支援系統通知與未讀小紅點！");
-  }
-
-  // 自動解除殘留的舊版根目錄 sw.js（保留 OneSignal 推播 Worker，避免兩者衝突）
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.getRegistrations().then(regs => {
-      for (const reg of regs) {
-        if (!reg.scope.includes("push/onesignal")) {
-          reg.unregister();
-        }
-      }
-    }).catch(() => {});
   }
 
   // ================= OneSignal v16 背景推播整合 =================
@@ -1763,7 +1758,7 @@
         updateBgPushUI(OneSignal.User.PushSubscription.optedIn);
       } catch (err) {
         checkbox.checked = false;
-        alert("請先透過瀏覽器「加入主畫面」並從桌面圖示開啟 App，再開啟背景自動推播！");
+        showToast("請先「加入主畫面」並從桌面圖示開啟 App 再開啟推播");
       }
     });
   }
