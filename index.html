@@ -1607,8 +1607,9 @@
     const now = new Date();
     const baseToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
 
-    const daysList = [];
-    for (let offset = 1; offset <= totalDays; offset++) {
+const daysList = [];
+    // offset = 0 代表今天；totalDays = 2 時會顯示「今天」與「明天」
+    for (let offset = 0; offset < totalDays; offset++) {
       const dayStart = new Date(baseToday.getTime() + offset * 24 * 60 * 60 * 1000);
       const dayEnd = new Date(baseToday.getTime() + (offset + 1) * 24 * 60 * 60 * 1000);
       const mm = String(dayStart.getMonth() + 1).padStart(2, "0");
@@ -1623,6 +1624,7 @@
       daysList.push({
         offset,
         dateLabel: `${mm}/${dd} (${wk})`,
+        isToday: offset === 0,
         isTomorrow: offset === 1,
         events: dayEvents
       });
@@ -1638,8 +1640,8 @@
 
     calEl.innerHTML = daysList.map(day => `
       <div class="day-group">
-        <div class="day-header ${day.isTomorrow ? "tomorrow" : ""}">
-          <span>📅 ${day.dateLabel}${day.isTomorrow ? " ・ 明天" : ""}</span>
+        <div class="day-header ${day.isToday ? "tomorrow" : ""}">
+          <span>📅 ${day.dateLabel}${day.isToday ? " ・ 今天" : (day.isTomorrow ? " ・ 明天" : "")}</span>
           <span class="day-badge">${day.events.length} 項</span>
         </div>
         ${day.events.length > 0 ? `
