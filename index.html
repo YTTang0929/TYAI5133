@@ -1739,48 +1739,57 @@
   }
 
   OneSignalDeferred.push(async function(OneSignal) {
+  let isRegisteringPush = false;
+window.syncOneSignalSwitch = function() {
   const toggle = document.getElementById("toggleBgPush");
   const label = document.getElementById("bgPushStatusLabel");
-  try {
-    await OneSignal.init({
-  appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
-  serviceWorkerPath: "TYAI5133/OneSignalSDKWorker.js",
-  serviceWorkerParam: { scope: "/TYAI5133/" },
-  allowLocalhostAsSecureOrigin: true
-    });
-    const refreshStatus = () => {
-      const optedIn = OneSignal.User.PushSubscription.optedIn;
-      const subId = OneSignal.User.PushSubscription.id;
-      if (toggle) toggle.checked = Boolean(optedIn);
-      if (label) {
-        label.textContent = (optedIn && subId)
-          ? `雲端推播狀態：✅ 已成功註冊 (ID: ${subId.slice(0, 8)}...)`
-          : "雲端推播狀態：⏸️ 尚未連線（點擊右側開關註冊）";
+  if (isRegisteringPush || !window.OneSignal || !OneSignal.User) return;
+  const optedIn = Boolean(OneSignal.User.PushSubscription.optedIn);
+  const subId = OneSignal.User.PushSubscription.id;
+  if (toggle) toggle.checked = optedIn && Boolean(subId);
+  if (label) {
+    label.textContent = (optedIn && subId)
+      ? `雲端推播狀態：✅ 已成功註冊 (ID: ${subId.slice(0, 8)}...)`
+      : "雲端推播狀態：⏸️ 尚未連線（點擊右側開關註冊）";
+  }
+};
+
+window.OneSignal = OneSignal;
+const toggle = document.getElementById("toggleBgPush");
+const label = document.getElementById("bgPushStatusLabel");
+try {
+  await OneSignal.init({
+    appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
+    serviceWorkerPath: "TYAI5133/OneSignalSDKWorker.js",
+    serviceWorkerParam: { scope: "/TYAI5133/" },
+    allowLocalhostAsSecureOrigin: true
+  });
+  window.syncOneSignalSwitch();
+  OneSignal.User.PushSubscription.addEventListener("change", window.syncOneSignalSwitch);
+  if (toggle) {
+    toggle.onchange = async (e) => {
+      if (e.target.checked) {
+        isRegisteringPush = true;
+        if (label) label.textContent = "雲端推播狀態：⏳ 正在向伺服器註冊...";
+        try {
+          await OneSignal.Notifications.requestPermission();
+          await OneSignal.User.PushSubscription.optIn();
+          isRegisteringPush = false;
+          window.syncOneSignalSwitch();
+        } catch (err) {
+          isRegisteringPush = false;
+          e.target.checked = false;
+          if (label) label.textContent = "❌ 註冊失敗：" + (err.message || err);
+        }
+      } else {
+        await OneSignal.User.PushSubscription.optOut();
+        window.syncOneSignalSwitch();
       }
     };
-    refreshStatus();
-    OneSignal.User.PushSubscription.addEventListener("change", refreshStatus);
-    if (toggle) {
-      toggle.onchange = async (e) => {
-        if (e.target.checked) {
-          if (label) label.textContent = "雲端推播狀態：⏳ 正在向伺服器註冊...";
-          try {
-            await OneSignal.Notifications.requestPermission();
-            await OneSignal.User.PushSubscription.optIn();
-            refreshStatus();
-          } catch (err) {
-            e.target.checked = false;
-            if (label) label.textContent = "❌ 註冊失敗：" + (err.message || err);
-          }
-        } else {
-          await OneSignal.User.PushSubscription.optOut();
-          refreshStatus();
-        }
-      };
-    }
-  } catch (initErr) {
-    if (label) label.textContent = "❌ SDK 初始化失敗：" + (initErr.message || initErr);
   }
+} catch (initErr) {
+  if (label) label.textContent = "❌ SDK 初始化失敗：" + (initErr.message || initErr);
+}
 });
 
   async function toggleBackgroundPush(checkbox) {
