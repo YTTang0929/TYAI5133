@@ -1,899 +1,1803 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#13254c" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>115電子甲 | 班級事項中心</title>
-
-  <!-- PWA Manifest（若倉庫已有 manifest.json 可保留連結） -->
+  <meta name="apple-mobile-web-app-title" content="115電子甲" />
+  <title>115電子甲｜班級事項中心</title>
   <link rel="manifest" href="manifest.json" />
-
-  <!-- OneSignal Web SDK v16 -->
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-  <script>
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-  </script>
-
+  <link rel="icon" type="image/png" href="icon-512.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
   <style>
     :root {
-      --bg-page: #f3f5f9;
-      --bg-card: #ffffff;
-      --bg-header: #142850;
-      --bg-header-sub: rgba(255, 255, 255, 0.12);
-      --text-main: #1e293b;
-      --text-muted: #64748b;
-      --border-color: #e2e8f0;
-      --accent: #2563eb;
-      --accent-soft: #eff6ff;
-      --danger: #ef4444;
-      --success: #10b981;
-      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-      --radius: 14px;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-sub: #f8fafc;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --dark: #0f172a;
+      --muted: #64748b;
+      --red: #ef4444;
+      --border: #e2e8f0;
+      --font-scale: 1;
     }
-
     body.dark-mode {
-      --bg-page: #0b1120;
-      --bg-card: #151f32;
-      --bg-header: #0f172a;
-      --bg-header-sub: rgba(255, 255, 255, 0.08);
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --border-color: #26334d;
-      --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.15);
-      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      --bg: #0b1120;
+      --card: #1e293b;
+      --card-sub: #0f172a;
+      --primary: #60a5fa;
+      --primary-soft: #172554;
+      --dark: #f1f5f9;
+      --muted: #94a3b8;
+      --red: #f87171;
+      --border: #334155;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
+      margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      min-height: 100vh;
-      transition: background-color 0.25s ease, color 0.25s ease;
+      background: var(--bg);
+      color: var(--dark);
+      padding-bottom: 32px;
+      transition: background 0.2s, color 0.2s;
     }
-
-    /* 頂部深藍質感導覽列（還原截圖設計） */
-    .topbar {
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: calc(env(safe-area-inset-top, 14px) + 14px) 16px 14px;
       position: sticky;
       top: 0;
-      z-index: 100;
-      background: linear-gradient(135deg, #13254c 0%, #1d356b 100%);
-      color: #ffffff;
-      padding: 12px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
     }
-
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      min-width: 0;
-    }
-
-    .hamburger-btn {
-      width: 42px;
-      height: 42px;
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .btn-menu {
+      position: relative;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      width: 40px;
+      height: 40px;
       border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(255, 255, 255, 0.08);
-      color: #ffffff;
       font-size: 20px;
-      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
       flex-shrink: 0;
-      transition: background 0.2s;
     }
-
-    .hamburger-btn:hover {
-      background: rgba(255, 255, 255, 0.18);
+    .menu-alert-dot {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 10px;
+      height: 10px;
+      background: var(--red);
+      border: 2px solid #0f172a;
+      border-radius: 50%;
+      display: none;
     }
+    .title-wrap { min-width: 0; }
+    .title-wrap h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; white-space: nowrap; }
+    .updated-time { font-size: 11px; color: #cbd5e1; margin-top: 3px; white-space: nowrap; }
 
-    .page-title-wrap {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-
-    .page-title {
-      font-size: 18px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
-
-    .sync-status {
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.72);
-      margin-top: 2px;
-    }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 1;
-    }
-
-    .search-box {
+    /* 頂部搜尋框（桌面 / 寬螢幕顯示） */
+    .header-search-wrap {
       position: relative;
       display: flex;
       align-items: center;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 999px;
-      padding: 6px 14px;
       width: 240px;
-      max-width: 42vw;
-      transition: background 0.2s, border-color 0.2s;
     }
-
-    .search-box:focus-within {
-      background: rgba(255, 255, 255, 0.22);
-      border-color: rgba(255, 255, 255, 0.5);
-    }
-
-    .search-box input {
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #ffffff;
-      font-size: 13px;
+    .header-search-input {
       width: 100%;
-      margin-left: 6px;
-    }
-
-    .search-box input::placeholder {
-      color: rgba(255, 255, 255, 0.68);
-    }
-
-    .refresh-btn {
       background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 7px 30px 7px 32px;
       border-radius: 999px;
-      padding: 7px 14px;
       font-size: 13px;
-      font-weight: 600;
+      outline: none;
+      transition: background 0.2s, border-color 0.2s, width 0.2s;
+    }
+    .header-search-input::placeholder { color: rgba(255, 255, 255, 0.72); }
+    .header-search-input:focus {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: rgba(255, 255, 255, 0.55);
+      width: 270px;
+    }
+    .search-icon-prefix {
+      position: absolute;
+      left: 11px;
+      font-size: 13px;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .search-clear-btn {
+      position: absolute;
+      right: 8px;
+      background: rgba(255, 255, 255, 0.22);
+      border: none;
+      color: #fff;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 11px;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      white-space: nowrap;
+    }
+    .search-clear-btn.visible { display: flex; }
+
+    /* 手機窄螢幕搜尋框（移入抽屜選單） */
+    .drawer-search-box {
+      display: none;
+      padding: 12px 12px 4px;
+      position: relative;
+    }
+    .drawer-search-wrap {
+      position: relative;
       display: flex;
       align-items: center;
-      gap: 5px;
-      transition: background 0.2s;
+    }
+    .drawer-search-input {
+      width: 100%;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--dark);
+      padding: 9px 32px 9px 34px;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+    }
+    .drawer-search-input:focus { border-color: var(--primary); }
+    .drawer-search-icon {
+      position: absolute;
+      left: 11px;
+      font-size: 14px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .drawer-search-clear {
+      position: absolute;
+      right: 8px;
+      background: var(--border);
+      border: none;
+      color: var(--muted);
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 11px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .drawer-search-clear.visible { display: flex; }
+
+    @media (max-width: 640px) {
+      .header-search-wrap { display: none; }
+      .drawer-search-box { display: block; }
     }
 
-    .refresh-btn:hover {
-      background: rgba(255, 255, 255, 0.24);
+    .btn-refresh {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
     }
 
-    /* 側邊漢堡抽屜選單 */
+    /* 置頂緊急通知橫幅 */
+    .pinned-banner {
+      display: none;
+      background: linear-gradient(90deg, #fef2f2 0%, #fff1f2 100%);
+      border: 1px solid #fecdd3;
+      border-left: 4px solid var(--red);
+      color: #9f1239;
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: calc(14px * var(--font-scale));
+      font-weight: 600;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    body.dark-mode .pinned-banner {
+      background: #450a0a;
+      border-color: #7f1d1d;
+      color: #fecdd3;
+    }
+
+    /* 左側摺疊選單與遮罩 */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.5);
-      z-index: 200;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.25s ease;
+      z-index: 40;
     }
-
-    .drawer-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .drawer {
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .side-drawer {
       position: fixed;
       top: 0;
       left: 0;
       bottom: 0;
-      width: 275px;
-      background: var(--bg-card);
-      z-index: 210;
+      width: 270px;
+      max-width: 80vw;
+      background: var(--card);
+      box-shadow: 4px 0 24px rgba(15, 23, 42, 0.25);
       transform: translateX(-100%);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 50;
       display: flex;
       flex-direction: column;
-      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+      padding-top: env(safe-area-inset-top, 0px);
     }
-
-    .drawer.open {
-      transform: translateX(0);
-    }
-
+    .side-drawer.open { transform: translateX(0); }
     .drawer-header {
-      background: linear-gradient(135deg, #13254c 0%, #1d356b 100%);
-      color: #ffffff;
-      padding: 22px 20px;
-    }
-
-    .drawer-header h2 {
-      font-size: 18px;
-      font-weight: 700;
-    }
-
-    .drawer-header p {
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.75);
-      margin-top: 4px;
-    }
-
-    .drawer-nav {
-      padding: 14px 12px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 22px 18px;
       display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex: 1;
+      justify-content: space-between;
+      align-items: center;
     }
-
+    .drawer-header h2 { margin: 0; font-size: 17px; }
+    .drawer-header p { margin: 4px 0 0; font-size: 12px; color: #cbd5e1; }
+    .btn-close-drawer {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .drawer-nav { padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
     .nav-item {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: none;
+      justify-content: space-between;
       background: transparent;
-      color: var(--text-main);
+      border: none;
+      border-radius: 12px;
+      padding: 13px 14px;
       font-size: 15px;
       font-weight: 600;
-      cursor: pointer;
+      color: var(--dark);
       text-align: left;
-      transition: background 0.2s, color 0.2s;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .nav-item:hover { background: var(--card-sub); }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); }
+    .nav-label { display: flex; align-items: center; gap: 10px; }
+    .badge-dot {
+      display: inline-block;
+      background: var(--red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .badge-count {
+      display: inline-block;
+      background: var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .drawer-footer {
+      padding: 14px 18px calc(env(safe-area-inset-bottom, 14px) + 10px);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
     }
 
-    .nav-item:hover {
-      background: var(--accent-soft);
+    /* 主內容區 */
+    .container { padding: 16px; max-width: 680px; margin: 0 auto; }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      gap: 8px;
     }
-
-    .nav-item.active {
-      background: var(--accent);
-      color: #ffffff;
+    .btn-mini {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
     }
-
-    /* 主內容容器 */
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 20px 16px 60px;
-    }
-
-    .view-section {
-      display: none;
-    }
-
-    .view-section.active {
-      display: block;
-      animation: fadeIn 0.2s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* 卡片與列表樣式 */
     .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 14px;
-      box-shadow: var(--shadow);
+      position: relative;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
     }
+    .card.unread { border-left: 4px solid var(--red); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .tag {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #e0e7ff;
+      color: #1d4ed8;
+    }
+    .tag-導師 { background: #fef3c7; color: #b45309; }
+    .tag-國文 { background: #fce7f3; color: #be185d; }
+    .tag-英文 { background: #e0f2fe; color: #0369a1; }
+    .tag-數學 { background: #ede9fe; color: #6d28d9; }
+    .tag-物理 { background: #dcfce7; color: #15803d; }
+    .tag-體育 { background: #ffedd5; color: #c2410c; }
+    .tag-健護 { background: #ccfbf1; color: #0f766e; }
+    .new-pill {
+      background: var(--red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .card-body {
+      font-size: calc(15px * var(--font-scale));
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .card-body a { color: var(--primary); text-decoration: underline; }
+    .card-footer { margin-top: 8px; font-size: 12px; color: var(--red); font-weight: 600; }
 
-    .card-header {
+    /* 每日分組 + 可折疊日程卡片 */
+    .day-group {
+      background: var(--card);
+      border-radius: 14px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+    .day-header {
+      background: var(--card-sub);
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--dark);
+    }
+    .day-header.tomorrow { background: var(--primary-soft); color: var(--primary); }
+    .day-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--border);
+      color: var(--muted);
+    }
+    .day-header.tomorrow .day-badge { background: var(--primary); color: #fff; }
+    .day-events { padding: 8px 14px; }
+    .ev-accordion {
+      border-bottom: 1px dashed var(--border);
+      padding: 10px 2px;
+      cursor: pointer;
+    }
+    .ev-accordion:last-child { border-bottom: none; }
+    .ev-summary {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
+      gap: 8px;
     }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 12px;
+    .ev-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .ev-time {
+      font-size: 11px;
       font-weight: 700;
-      background: var(--accent-soft);
-      color: var(--accent);
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 2px 7px;
+      border-radius: 5px;
+      flex-shrink: 0;
     }
-
-    .badge.urgent {
-      background: rgba(239, 68, 68, 0.14);
-      color: var(--danger);
+    .ev-title {
+      font-size: calc(14px * var(--font-scale));
+      font-weight: 600;
+      color: var(--dark);
+      word-break: break-word;
     }
-
-    .card-date {
+    .ev-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ev-hide-btn {
       font-size: 12px;
-      color: var(--text-muted);
+      color: var(--muted);
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      cursor: pointer;
     }
-
-    .card-title {
-      font-size: 16px;
-      font-weight: 700;
+    .ev-chevron {
+      font-size: 12px;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+      padding: 2px 6px;
+      background: var(--card-sub);
+      border-radius: 6px;
+    }
+    .ev-accordion.open .ev-chevron {
+      transform: rotate(180deg);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .ev-details {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--card-sub);
+      border-left: 3px solid var(--primary);
+      border-radius: 8px;
+      font-size: calc(13px * var(--font-scale));
+      color: var(--dark);
+      line-height: 1.55;
+    }
+    .ev-accordion.open .ev-details { display: block; }
+    .ev-meta {
+      font-size: 12px;
+      color: var(--muted);
       margin-bottom: 6px;
-      line-height: 1.4;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
-
-    .card-body {
-      font-size: 14px;
-      color: var(--text-muted);
-      line-height: 1.6;
-      white-space: pre-line;
+    .ev-desc {
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
     }
+    .ev-desc a { color: var(--primary); text-decoration: underline; }
+    .day-empty { padding: 14px 16px; font-size: 13px; color: var(--muted); }
 
-    /* 課表表格 */
-    .table-wrap {
-      overflow-x: auto;
-      background: var(--bg-card);
-      border-radius: var(--radius);
-      border: 1px solid var(--border-color);
-      box-shadow: var(--shadow);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 540px;
-    }
-
-    th, td {
-      padding: 12px 10px;
-      text-align: center;
-      border-bottom: 1px solid var(--border-color);
-      font-size: 14px;
-    }
-
-    th {
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    /* 設定頁開關群組 */
-    .setting-group-title {
+    /* 快捷整合與個人捷徑 */
+    .section-label {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin: 18px 4px 8px;
+      color: var(--muted);
+      margin: 16px 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .link-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 480px) {
+      .link-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .link-card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      text-decoration: none;
+      color: var(--dark);
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .link-card span { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .del-personal-link {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      font-size: 11px;
+      padding: 2px 6px;
+      cursor: pointer;
     }
 
+    /* 個人設定頁面元件 */
+    .setting-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
     .setting-row {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--border-color);
+      align-items: center;
+      gap: 12px;
+    }
+    .setting-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .setting-desc { font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+    .setting-row .setting-desc { margin-bottom: 0; }
+    .segmented-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--card-sub);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .segmented-group.two-cols { grid-template-columns: repeat(2, 1fr); }
+    .seg-btn {
+      background: transparent;
+      border: none;
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
     }
 
-    .setting-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
-    .setting-row:first-child {
-      padding-top: 0;
-    }
-
-    .setting-info h4 {
-      font-size: 15px;
-      font-weight: 700;
-      margin-bottom: 3px;
-    }
-
-    .setting-info p {
-      font-size: 12px;
-      color: var(--text-muted);
-      line-height: 1.4;
-    }
-
-    /* iOS 質感切換開關 */
+    /* 開關 Switch 元件 */
     .switch {
       position: relative;
       display: inline-block;
-      width: 50px;
-      height: 28px;
+      width: 46px;
+      height: 26px;
       flex-shrink: 0;
     }
-
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
+    .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
       position: absolute;
       cursor: pointer;
       inset: 0;
-      background-color: #cbd5e1;
+      background-color: var(--border);
       transition: 0.25s;
       border-radius: 999px;
     }
-
-    body.dark-mode .slider {
-      background-color: #334155;
-    }
-
     .slider:before {
       position: absolute;
       content: "";
-      height: 22px;
-      width: 22px;
+      height: 20px;
+      width: 20px;
       left: 3px;
       bottom: 3px;
-      background-color: white;
+      background-color: #fff;
       transition: 0.25s;
       border-radius: 50%;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
     }
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(20px); }
 
-    input:checked + .slider {
-      background-color: var(--accent);
+    /* 定時提醒與輸入框 */
+    .sub-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-
-    input:checked + .slider:before {
-      transform: translateX(22px);
+    .input-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
     }
-
-    .empty-hint {
-      text-align: center;
-      padding: 40px 16px;
-      color: var(--text-muted);
+    .custom-input {
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--dark);
+      padding: 7px 10px;
+      border-radius: 8px;
       font-size: 14px;
+      font-family: inherit;
     }
+    .custom-input.full { width: 100%; }
+    .days-input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .days-number-input {
+      width: 68px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .perm-status {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--card-sub);
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hidden-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 13px;
+      gap: 8px;
+    }
+    .hidden-item-row:last-child { border-bottom: none; }
 
     .toast {
       position: fixed;
-      bottom: 24px;
+      bottom: 28px;
       left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: #1e293b;
-      color: #ffffff;
-      padding: 10px 20px;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 9px 16px;
       border-radius: 999px;
       font-size: 13px;
-      font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-      z-index: 300;
       opacity: 0;
-      transition: transform 0.25s ease, opacity 0.25s ease;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 60;
+      max-width: 90vw;
+      text-align: center;
     }
-
-    .toast.show {
-      transform: translateX(-50%) translateY(0);
-      opacity: 1;
-    }
+    .toast.show { opacity: 1; }
+    .empty { text-align: center; padding: 48px 16px; color: var(--muted); font-size: 14px; }
   </style>
 </head>
 <body>
 
-  <!-- 頂部導覽列 -->
-  <header class="topbar">
-    <div class="topbar-left">
-      <button class="hamburger-btn" id="openDrawerBtn" aria-label="開啟選單">☰</button>
-      <div class="page-title-wrap">
-        <div class="page-title" id="headerTitle">📌 即時公告</div>
-        <div class="sync-status" id="syncStatus">資料已就緒</div>
+<!-- 左側摺疊選單遮罩 -->
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+
+<!-- 左側摺疊抽屜選單 -->
+<aside class="side-drawer" id="sideDrawer">
+  <div class="drawer-header">
+    <div>
+      <h2 id="drawerTitle">115電子甲 導覽選單</h2>
+      <p id="drawerSubtitle">班級事項與行程管理中心</p>
+    </div>
+    <button class="btn-close-drawer" onclick="toggleDrawer(false)" aria-label="關閉選單">✕</button>
+  </div>
+
+  <!-- 手機版空間不足時顯示的搜尋框 -->
+  <div class="drawer-search-box">
+    <div class="drawer-search-wrap">
+      <span class="drawer-search-icon">🔍</span>
+      <input
+        type="text"
+        id="drawerSearchInput"
+        class="drawer-search-input"
+        placeholder="搜尋公告、科目或日曆..."
+        oninput="handleSearchInput(this.value)"
+        onkeydown="if(event.key==='Enter') toggleDrawer(false)"
+      />
+      <button type="button" id="drawerSearchClear" class="drawer-search-clear" onclick="clearSearch()" aria-label="清除搜尋">✕</button>
+    </div>
+  </div>
+
+  <nav class="drawer-nav">
+    <button class="nav-item active" id="nav-board" onclick="selectPage('board')">
+      <span class="nav-label">📌 即時公告</span>
+      <span class="badge-dot" id="unreadBadge" style="display:none">0</span>
+    </button>
+    <button class="nav-item" id="nav-calendar" onclick="selectPage('calendar')">
+      <span class="nav-label">📅 近期日曆</span>
+      <span class="badge-count" id="calBadge" style="display:none">2天</span>
+    </button>
+    <button class="nav-item" id="nav-links" onclick="selectPage('links')">
+      <span class="nav-label">🔗 快捷整合</span>
+    </button>
+    <button class="nav-item" id="nav-settings" onclick="selectPage('settings')">
+      <span class="nav-label">⚙️ 個人設定</span>
+    </button>
+  </nav>
+  <div class="drawer-footer" id="drawerFooter">
+    115電子甲 班級專屬系統
+  </div>
+</aside>
+
+<header>
+  <div class="header-top">
+    <div class="header-left">
+      <button class="btn-menu" onclick="toggleDrawer(true)" aria-label="開啟選單">
+        ☰
+        <span class="menu-alert-dot" id="menuAlertDot"></span>
+      </button>
+      <div class="title-wrap">
+        <h1 id="pageHeaderTitle">📌 即時公告</h1>
+        <div class="updated-time" id="updatedTime">資料連線中...</div>
       </div>
     </div>
 
-    <div class="topbar-right">
-      <div class="search-box">
-        <span>🔍</span>
-        <input type="text" id="globalSearchInput" placeholder="搜尋公告、科目或日曆..." />
+    <div class="header-right">
+      <!-- 電腦 / 寬螢幕顯示的頂部搜尋框 -->
+      <div class="header-search-wrap">
+        <span class="search-icon-prefix">🔍</span>
+        <input
+          type="text"
+          id="headerSearchInput"
+          class="header-search-input"
+          placeholder="搜尋公告、科目或日曆..."
+          oninput="handleSearchInput(this.value)"
+        />
+        <button type="button" id="headerSearchClear" class="search-clear-btn" onclick="clearSearch()" aria-label="清除搜尋">✕</button>
       </div>
-      <button class="refresh-btn" id="refreshBtn">↻ 重新整理</button>
+      <button class="btn-refresh" onclick="loadData(true)">↻ 重新整理</button>
     </div>
-  </header>
+  </div>
+</header>
 
-  <!-- 側邊抽屜選單 -->
-  <div class="drawer-backdrop" id="drawerBackdrop"></div>
-  <aside class="drawer" id="sideDrawer">
-    <div class="drawer-header">
-      <h2>115電子甲｜班級事項中心</h2>
-      <p>雲端同步 · 離線支援 · 即時推播</p>
+<div class="container">
+  <!-- 由試算表控制的「置頂緊急通知」 -->
+  <div class="pinned-banner" id="pinnedBanner"></div>
+
+  <!-- 分頁一：即時公告 -->
+  <div id="view-board">
+    <div class="toolbar">
+      <span id="boardCount">載入公告中...</span>
+      <button class="btn-mini" id="btnClearBoardSearch" onclick="clearSearch()" style="display:none">清除篩選</button>
     </div>
-    <nav class="drawer-nav">
-      <button class="nav-item active" data-view="announcements" data-title="📌 即時公告">📌 即時公告</button>
-      <button class="nav-item" data-view="calendar" data-title="📅 重要日程與考試">📅 重要日程與考試</button>
-      <button class="nav-item" data-view="timetable" data-title="📚 班級課表">📚 班級課表</button>
-      <button class="nav-item" data-view="settings" data-title="⚙️ 個人設定">⚙️ 個人設定</button>
-    </nav>
-  </aside>
+    <div id="boardList"></div>
+  </div>
 
-  <!-- 主內容區 -->
-  <main class="container">
-    <!-- 1. 即時公告 -->
-    <section id="view-announcements" class="view-section active">
-      <div id="announcementsList"></div>
-    </section>
-
-    <!-- 2. 重要日程 -->
-    <section id="view-calendar" class="view-section">
-      <div id="calendarList"></div>
-    </section>
-
-    <!-- 3. 班級課表 -->
-    <section id="view-timetable" class="view-section">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>節次</th>
-              <th>星期一</th>
-              <th>星期二</th>
-              <th>星期三</th>
-              <th>星期四</th>
-              <th>星期五</th>
-            </tr>
-          </thead>
-          <tbody id="timetableBody"></tbody>
-        </table>
+  <!-- 分頁二：近期日曆（天數由個人設定控制，預設 2 天） -->
+  <div id="view-calendar" style="display:none">
+    <div class="toolbar">
+      <span id="calRangeLabel">班級日程（點擊展開說明，點 👁️ 可個人隱藏）</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn-mini" id="btnClearCalSearch" onclick="clearSearch()" style="display:none">清除篩選</button>
+        <button class="btn-mini" id="btnRestoreHidden" onclick="restoreAllHiddenEvents()" style="display:none">恢復隱藏項</button>
       </div>
-    </section>
+    </div>
+    <div id="calendarList"></div>
+  </div>
 
-    <!-- 4. 個人設定 -->
-    <section id="view-settings" class="view-section">
-      <div class="setting-group-title">雲端推播與通知</div>
-      <div class="card">
-        <div class="setting-row">
-          <div class="setting-info">
-            <h4>📡 背景自動推播（免開 App 通知）</h4>
-            <p id="bgPushStatusLabel">雲端推播狀態：⏳ 正在檢查連線...</p>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="toggleBgPush" />
-            <span class="slider"></span>
-          </label>
+  <!-- 分頁三：快捷整合入口 -->
+  <div id="view-links" style="display:none">
+    <div class="section-label" style="margin-top:0">班級官方入口</div>
+    <div class="link-grid">
+      <a class="link-card" id="docLinkBtn" href="https://docs.google.com/document/d/13tRXbiynGTa4F4qfNd0YDsmzGnJNppXmiQk_uNpHW7Q/edit" target="_blank">
+        📄 Google 即時看板
+        <span>開啟原始文件編輯或檢視</span>
+      </a>
+      <a class="link-card" href="https://accounts.google.com/ServiceLogin?service=cl&amp;passive=1209600&amp;continue=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei&amp;followup=https://calendar.google.com/calendar/embed?src%3Dc_9d425ca0a30f4ce75fb32b08ecbd9491ce316c64fbca613cb7bfc4655014d62e@group.calendar.google.com%26ctz%3DAsia/Taipei" target="_blank">
+        📅 Google 班級原始日曆
+        <span>開啟完整月曆檢視所有排程</span>
+      </a>
+      <div class="link-card" onclick="showInstallTip()" style="cursor:pointer">
+        📲 加入手機主畫面
+        <span>免重簽！一鍵安裝成桌面 App</span>
+      </div>
+    </div>
+
+    <div class="section-label">
+      <span>我的個人專屬捷徑（僅儲存在本機）</span>
+      <button class="btn-mini" onclick="addPersonalLink()">＋ 新增連結</button>
+    </div>
+    <div class="link-grid" id="personalLinksGrid"></div>
+  </div>
+
+  <!-- 分頁四：個人端自定義設定 -->
+  <div id="view-settings" style="display:none">
+    <!-- 0. 背景雲端推播（OneSignal 免開 App 自動推播） -->
+    <div class="setting-card">
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">📡 背景自動推播（免開 App）</div>
+          <div class="setting-desc">即使完全關閉 App 也能在背景收到班級公告與小紅點（iPhone 需先「加入主畫面」並從桌面開啟；離開時請按主畫面鍵勿強制滑掉）</div>
         </div>
-
-        <div class="setting-row">
-          <div class="setting-info">
-            <h4>🔔 新公告系統通知</h4>
-            <p>當試算表新增重要班級公告時自動接收提醒</p>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="toggleNewAnnounce" checked />
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="setting-row">
-          <div class="setting-info">
-            <h4>⏰ 每日定時日程提醒</h4>
-            <p>每日晚間自動彙整明日考試與作業繳交事項</p>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="toggleDailyRemind" checked />
-            <span class="slider"></span>
-          </label>
+        <label class="switch">
+          <input type="checkbox" id="toggleBgPush" onchange="toggleBackgroundPush(this)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="sub-panel">
+        <div class="perm-status">
+          <span id="bgPushStatusLabel">雲端推播狀態：載入中...</span>
         </div>
       </div>
+    </div>
 
-      <div class="setting-group-title">外觀與顯示</div>
-      <div class="card">
-        <div class="setting-row">
-          <div class="setting-info">
-            <h4>🌙 深色質感模式</h4>
-            <p>切換深色護眼介面主題</p>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="toggleDarkMode" />
-            <span class="slider"></span>
-          </label>
+    <!-- 1. 自定義通知功能 -->
+    <div class="setting-card">
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">🔔 新公告系統通知</div>
+          <div class="setting-desc">當有新的未讀班級公告時，發送系統通知提醒（可隨時開關）</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleBoardNotify" onchange="handleNotifyToggle('boardNotify', this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="sub-panel">
+        <div class="perm-status">
+          <span id="notifyPermLabel">通知權限：檢查中...</span>
+          <button class="btn-mini" onclick="sendTestNotification()">測試通知</button>
         </div>
       </div>
-    </section>
-  </main>
+    </div>
 
-  <div class="toast" id="toast"></div>
+    <!-- 2. 定時通知提醒功能 -->
+    <div class="setting-card">
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">⏰ 每日定時日程提醒</div>
+          <div class="setting-desc">每天在指定時間自動彙整「明天」的班級行程與作業提醒</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleDailySchedule" onchange="handleNotifyToggle('dailyScheduleEnabled', this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="sub-panel" id="dailySchedulePanel">
+        <div class="input-row">
+          <span>每日提醒時間</span>
+          <input type="time" id="dailyScheduleTime" class="custom-input" value="20:00" onchange="updateDailyScheduleSetting()" />
+        </div>
+        <div class="input-row" style="flex-direction:column;align-items:flex-start;gap:6px">
+          <span>自訂提醒標題前綴</span>
+          <input type="text" id="dailyScheduleNote" class="custom-input full" placeholder="例如：明日課表與作業提醒" onchange="updateDailyScheduleSetting()" />
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)">
+          <span>將自動帶入明天未隱藏的日曆事項</span>
+          <button class="btn-mini" onclick="triggerDailySummaryNotification(true)">立即預覽發送</button>
+        </div>
+      </div>
+    </div>
 
-  <script>
-    // ==========================================
-    // 1. Google 試算表設定控制台（之後可替換為你的 CSV 網址）
-    // ==========================================
-    const SHEET_CONFIG = {
-      announcementsCsvUrl: "", // 填入你的公告分頁發布 CSV 連結，留空則先顯示內建範本
-      calendarCsvUrl: "",      // 填入你的日程分頁發布 CSV 連結
-      timetableCsvUrl: ""      // 填入你的課表分頁發布 CSV 連結
-    };
+    <!-- 3. 近期日曆顯示天數（自由輸入天數，預設 2 天） -->
+    <div class="setting-card">
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">📅 近期日曆顯示天數</div>
+          <div class="setting-desc">自訂要預覽未來幾天的班級行程（1～30 天，預設 2 天）</div>
+        </div>
+        <div class="days-input-group">
+          <input
+            type="number"
+            id="customCalDaysInput"
+            class="custom-input days-number-input"
+            min="1"
+            max="30"
+            value="2"
+            onchange="saveCustomCalendarDays()"
+          />
+          <span style="font-size:13px;font-weight:600;color:var(--muted)">天</span>
+          <button type="button" class="btn-mini" onclick="saveCustomCalendarDays(2)">重設</button>
+        </div>
+      </div>
+    </div>
 
-    // 預設資料（在尚未貼回 Google 試算表連結前，確保畫面秒開有內容）
-    let appData = {
-      announcements: [
-        {
-          category: "系統通知",
-          urgent: true,
-          date: "2026-12-12",
-          title: "115電子甲班級事項中心已恢復連線",
-          content: "網頁架構與 OneSignal 雲端背景推播已更新完成。請至左上角「☰ → ⚙️ 個人設定」確認背景自動推播狀態。"
-        },
-        {
-          category: "班務公告",
-          urgent: false,
-          date: "2026-12-11",
-          title: "Google 試算表控制台連動說明",
-          content: "只要在 index.html 的 SHEET_CONFIG 填入你試算表發布的 CSV 網址，所有公告、日程與課表就會自動從試算表同步。"
+    <!-- 4. 外觀主題 -->
+    <div class="setting-card">
+      <div class="setting-title">🌓 外觀主題</div>
+      <div class="setting-desc">依個人使用習慣切換日夜護眼色彩（僅影響本機畫面）</div>
+      <div class="segmented-group" id="themeGroup">
+        <button class="seg-btn" data-val="light" onclick="setPref('theme', 'light')">☀️ 淺色</button>
+        <button class="seg-btn" data-val="dark" onclick="setPref('theme', 'dark')">🌙 深色</button>
+        <button class="seg-btn" data-val="system" onclick="setPref('theme', 'system')">📱 跟隨系統</button>
+      </div>
+    </div>
+
+    <!-- 5. 字體大小 -->
+    <div class="setting-card">
+      <div class="setting-title">🔠 閱讀字體大小</div>
+      <div class="setting-desc">調整公告內容與日曆排程的文字大小</div>
+      <div class="segmented-group" id="fontGroup">
+        <button class="seg-btn" data-val="1" onclick="setPref('fontScale', '1')">標準</button>
+        <button class="seg-btn" data-val="1.15" onclick="setPref('fontScale', '1.15')">偏大</button>
+        <button class="seg-btn" data-val="1.3" onclick="setPref('fontScale', '1.3')">特大</button>
+      </div>
+    </div>
+
+    <!-- 6. 預設啟動分頁 -->
+    <div class="setting-card">
+      <div class="setting-title">🚀 預設啟動分頁</div>
+      <div class="setting-desc">設定每次開啟 App 時預設顯示的首頁畫面</div>
+      <div class="segmented-group two-cols" id="startPageGroup">
+        <button class="seg-btn" data-val="board" onclick="setPref('startPage', 'board')">📌 即時公告</button>
+        <button class="seg-btn" data-val="calendar" onclick="setPref('startPage', 'calendar')">📅 近期日曆</button>
+      </div>
+    </div>
+
+    <!-- 7. 個人隱藏項目管理 -->
+    <div class="setting-card">
+      <div class="setting-title">🙈 個人隱藏的日曆事項</div>
+      <div class="setting-desc">在日曆點擊「👁️」隱藏的非修習課程或已完成事項會列在這裡</div>
+      <div id="hiddenEventsList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbzU0YP4vja3LRMBBGiZpafa0QxnhMo-sT-LBRqTjZzxSYOzM15Xeoh0APuEKoYerRz_hg/exec";
+
+  let appData = {
+    appTitle: "115電子甲",
+    appSubtitle: "班級事項與行程管理中心",
+    pinnedNotice: "",
+    calendarDays: 2,
+    board: [],
+    calendar: [],
+    docUrl: ""
+  };
+  let currentPage = "board";
+  let searchQuery = "";
+  const STORAGE_KEY = "115ee_read_hashes_v6";
+  const PREFS_KEY = "115ee_personal_prefs_v2";
+  const NOTIFIED_HASHES_KEY = "115ee_notified_hashes_v1";
+  const BG_PUSH_PREF_KEY = "115ee_bg_push_enabled";
+
+  const PAGE_TITLES = {
+    board: "📌 即時公告",
+    calendar: "📅 近期日曆",
+    links: "🔗 快捷整合",
+    settings: "⚙️ 個人設定"
+  };
+
+  /* 清理舊版根路徑 sw.js 並註冊至獨立虛擬路徑，絕不干擾 OneSignal 背景推播 */
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => {
+      for (const reg of regs) {
+        if (reg.scope.endsWith("/TYAI5133/")) {
+          reg.unregister();
         }
-      ],
-      calendar: [
-        { date: "2026-12-15 (二)", title: "基本電學隨堂測驗", detail: "範圍：第 4 章直流網路分析" },
-        { date: "2026-12-18 (五)", title: "電子學實習報告繳交", detail: "請於第 7 節下課前交至實習工場" }
-      ],
-      timetable: [
-        ["第 1 節", "國文", "數學", "英文", "基本電學", "電子學"],
-        ["第 2 節", "國文", "數學", "英文", "基本電學", "電子學"],
-        ["第 3 節", "英文", "基本電學", "體育", "數位邏輯", "實習課"],
-        ["第 4 節", "數學", "基本電學", "體育", "數位邏輯", "實習課"],
-        ["第 5 節", "電子學", "實習課", "國文", "班會", "實習課"],
-        ["第 6 節", "電子學", "實習課", "歷史", "社團", "實習課"],
-        ["第 7 節", "數位邏輯", "實習課", "物理", "自習", "週會"]
-      ]
+      }
+      navigator.serviceWorker.register("sw.js", { scope: "/TYAI5133/local-notify/" }).catch(() => {});
+    }).catch(() => {});
+  }
+
+  /* 雙向同步頂部與抽屜搜尋框 */
+  function handleSearchInput(val) {
+    searchQuery = (val || "").trim();
+    const headerInput = document.getElementById("headerSearchInput");
+    const drawerInput = document.getElementById("drawerSearchInput");
+    if (headerInput && headerInput.value !== val) headerInput.value = val;
+    if (drawerInput && drawerInput.value !== val) drawerInput.value = val;
+
+    const hasText = searchQuery.length > 0;
+    document.getElementById("headerSearchClear").classList.toggle("visible", hasText);
+    document.getElementById("drawerSearchClear").classList.toggle("visible", hasText);
+
+    if (hasText && currentPage !== "board" && currentPage !== "calendar") {
+      selectPage("board", true);
+    }
+
+    renderBoard();
+    renderCalendar();
+  }
+
+  function clearSearch() {
+    handleSearchInput("");
+  }
+
+  function getPrefs() {
+    const defaults = {
+      theme: "system",
+      fontScale: "1",
+      startPage: "board",
+      calendarDays: "2",
+      hiddenEvents: [],
+      personalLinks: [],
+      boardNotify: false,
+      dailyScheduleEnabled: false,
+      dailyScheduleTime: "20:00",
+      dailyScheduleNote: "明日班級事項提醒",
+      lastDailyNotifiedDate: ""
     };
-
-    // ==========================================
-    // 2. 畫面渲染與搜尋邏輯
-    // ==========================================
-    function showToast(msg) {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.classList.add("show");
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+    try {
+      return Object.assign(defaults, JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"));
+    } catch (e) {
+      return defaults;
     }
+  }
 
-    function renderAll(keyword = "") {
-      const kw = keyword.trim().toLowerCase();
+  function savePrefs(prefs) {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  }
 
-      // 渲染公告
-      const annList = document.getElementById("announcementsList");
-      const filteredAnn = appData.announcements.filter(item =>
-        !kw ||
-        item.title.toLowerCase().includes(kw) ||
-        item.content.toLowerCase().includes(kw) ||
-        item.category.toLowerCase().includes(kw)
-      );
+  function applyPrefs() {
+    const prefs = getPrefs();
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const isDark = prefs.theme === "dark" || (prefs.theme === "system" && prefersDark);
+    document.body.classList.toggle("dark-mode", isDark);
 
-      annList.innerHTML = filteredAnn.length
-        ? filteredAnn.map(item => `
-            <article class="card">
-              <div class="card-header">
-                <span class="badge ${item.urgent ? "urgent" : ""}">${item.category}</span>
-                <span class="card-date">${item.date}</span>
-              </div>
-              <h3 class="card-title">${item.title}</h3>
-              <p class="card-body">${item.content}</p>
-            </article>
-          `).join("")
-        : `<div class="empty-hint">找不到符合「${keyword}」的公告事項</div>`;
+    document.documentElement.style.setProperty("--font-scale", prefs.fontScale || "1");
 
-      // 渲染日程
-      const calList = document.getElementById("calendarList");
-      const filteredCal = appData.calendar.filter(item =>
-        !kw ||
-        item.title.toLowerCase().includes(kw) ||
-        item.detail.toLowerCase().includes(kw) ||
-        item.date.toLowerCase().includes(kw)
-      );
+    const calDaysInput = document.getElementById("customCalDaysInput");
+    if (calDaysInput) calDaysInput.value = prefs.calendarDays || "2";
 
-      calList.innerHTML = filteredCal.length
-        ? filteredCal.map(item => `
-            <article class="card">
-              <div class="card-header">
-                <span class="badge">📅 ${item.date}</span>
-              </div>
-              <h3 class="card-title">${item.title}</h3>
-              <p class="card-body">${item.detail}</p>
-            </article>
-          `).join("")
-        : `<div class="empty-hint">找不到符合「${keyword}」的日程項目</div>`;
+    document.querySelectorAll("#themeGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.theme));
+    document.querySelectorAll("#fontGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === String(prefs.fontScale)));
+    document.querySelectorAll("#startPageGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.val === prefs.startPage));
 
-      // 渲染課表
-      const ttBody = document.getElementById("timetableBody");
-      ttBody.innerHTML = appData.timetable.map(row => `
-        <tr>
-          ${row.map((cell, idx) => idx === 0 ? `<td><strong>${cell}</strong></td>` : `<td>${cell}</td>`).join("")}
-        </tr>
-      `).join("");
+    document.getElementById("toggleBoardNotify").checked = !!prefs.boardNotify;
+    document.getElementById("toggleDailySchedule").checked = !!prefs.dailyScheduleEnabled;
+    document.getElementById("dailyScheduleTime").value = prefs.dailyScheduleTime || "20:00";
+    document.getElementById("dailyScheduleNote").value = prefs.dailyScheduleNote || "明日班級事項提醒";
+    document.getElementById("dailySchedulePanel").style.opacity = prefs.dailyScheduleEnabled ? "1" : "0.55";
+    updateNotifyPermissionUI();
+    updateBgPushUI();
+  }
+
+  function setPref(key, val) {
+    const prefs = getPrefs();
+    prefs[key] = val;
+    savePrefs(prefs);
+    applyPrefs();
+    showToast("個人設定已儲存 ✓");
+  }
+
+  function saveCustomCalendarDays(forceVal) {
+    const input = document.getElementById("customCalDaysInput");
+    let days = typeof forceVal === "number" ? forceVal : parseInt(input.value, 10);
+    if (isNaN(days) || days < 1) days = 1;
+    if (days > 30) days = 30;
+    input.value = days;
+
+    const prefs = getPrefs();
+    prefs.calendarDays = String(days);
+    savePrefs(prefs);
+    renderCalendar();
+    showToast(`近期日曆已設為顯示未來 ${days} 天 ✓`);
+  }
+
+  /* 系統通知權限與原生橫幅發送 */
+  function updateNotifyPermissionUI() {
+    const label = document.getElementById("notifyPermLabel");
+    if (!("Notification" in window)) {
+      label.textContent = "通知權限：此瀏覽器不支援系統通知";
+      return;
     }
-
-    // 簡易 CSV 解析器（支援試算表同步）
-    function parseCsv(text) {
-      return text.trim().split(/\r?\n/).map(line =>
-        line.split(",").map(cell => cell.replace(/^"|"$/g, "").trim())
-      );
+    const perm = Notification.permission;
+    if (perm === "granted") {
+      label.textContent = "通知權限：✅ 已允許發送通知";
+    } else if (perm === "denied") {
+      label.textContent = "通知權限：❌ 已封鎖（請至瀏覽器設定開啟）";
+    } else {
+      label.textContent = "通知權限：⏳ 尚未授權（開啟開關時將詢問）";
     }
+  }
 
-    async function syncGoogleSheets(showNotify = false) {
-      const statusEl = document.getElementById("syncStatus");
-      if (!SHEET_CONFIG.announcementsCsvUrl && !SHEET_CONFIG.calendarCsvUrl && !SHEET_CONFIG.timetableCsvUrl) {
-        statusEl.textContent = "已載入本機資料（待綁定試算表）";
-        renderAll(document.getElementById("globalSearchInput").value);
-        if (showNotify) showToast("畫面已重新整理 ✓");
+  async function requestNotifyPermissionIfNeeded() {
+    if (!("Notification" in window)) {
+      showToast("此瀏覽器不支援系統通知，請先「加入主畫面」");
+      return false;
+    }
+    if (Notification.permission === "granted") return true;
+    if (Notification.permission === "denied") {
+      showToast("通知權限已被封鎖，請到手機網站設定開啟允許");
+      return false;
+    }
+    const result = await Notification.requestPermission();
+    updateNotifyPermissionUI();
+    return result === "granted";
+  }
+
+  async function handleNotifyToggle(key, enabled) {
+    if (enabled) {
+      const granted = await requestNotifyPermissionIfNeeded();
+      if (!granted) {
+        const prefs = getPrefs();
+        prefs[key] = false;
+        savePrefs(prefs);
+        applyPrefs();
         return;
       }
+    }
+    setPref(key, enabled);
+    if (key === "dailyScheduleEnabled" && enabled) {
+      checkScheduledNotification();
+    }
+  }
 
-      statusEl.textContent = "資料連線中...";
+  function updateDailyScheduleSetting() {
+    const prefs = getPrefs();
+    prefs.dailyScheduleTime = document.getElementById("dailyScheduleTime").value || "20:00";
+    prefs.dailyScheduleNote = document.getElementById("dailyScheduleNote").value.trim() || "明日班級事項提醒";
+    prefs.lastDailyNotifiedDate = "";
+    savePrefs(prefs);
+    showToast(`定時提醒已設為每天 ${prefs.dailyScheduleTime} ✓`);
+    checkScheduledNotification();
+  }
+
+  async function pushSystemNotification(title, body, tag = "115ee-notify") {
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+      return false;
+    }
+
+    // 1. 透過獨立路徑的 sw.js 發送（手機版 Chrome 與 Android PWA 必備）
+    if ("serviceWorker" in navigator) {
       try {
-        if (SHEET_CONFIG.announcementsCsvUrl) {
-          const res = await fetch(SHEET_CONFIG.announcementsCsvUrl);
-          const rows = parseCsv(await res.text()).slice(1);
-          appData.announcements = rows.filter(r => r[1]).map(r => ({
-            date: r[0] || "",
-            title: r[1] || "",
-            content: r[2] || "",
-            category: r[3] || "班級公告",
-            urgent: (r[4] || "").includes("重要") || (r[4] || "").toUpperCase() === "TRUE"
-          }));
+        const reg = await navigator.serviceWorker.getRegistration("/TYAI5133/local-notify/") || await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, {
+            body: body,
+            icon: "icon-512.png",
+            badge: "icon-512.png",
+            tag: tag,
+            renotify: true
+          });
+          return true;
         }
-        statusEl.textContent = "已與雲端試算表同步";
-        if (showNotify) showToast("雲端資料同步完成 ✓");
-      } catch (err) {
-        statusEl.textContent = "離線快取模式";
-        if (showNotify) showToast("連線逾時，已顯示快取資料");
-      }
-      renderAll(document.getElementById("globalSearchInput").value);
+      } catch (e) {}
     }
 
-    // ==========================================
-    // 3. 選單、搜尋與本地偏好開關（完全獨立，不干擾推播）
-    // ==========================================
-    const drawer = document.getElementById("sideDrawer");
-    const backdrop = document.getElementById("drawerBackdrop");
-
-    function toggleDrawer(open) {
-      drawer.classList.toggle("open", open);
-      backdrop.classList.toggle("open", open);
-    }
-
-    document.getElementById("openDrawerBtn").addEventListener("click", () => toggleDrawer(true));
-    backdrop.addEventListener("click", () => toggleDrawer(false));
-
-    document.querySelectorAll(".nav-item").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-
-        const targetView = btn.dataset.view;
-        document.getElementById("headerTitle").textContent = btn.dataset.title;
-        document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
-        document.getElementById("view-" + targetView).classList.add("active");
-        toggleDrawer(false);
+    // 2. 備援：桌面版標準 Notification
+    try {
+      const n = new Notification(title, {
+        body: body,
+        icon: "icon-512.png",
+        tag: tag
       });
-    });
-
-    document.getElementById("globalSearchInput").addEventListener("input", (e) => {
-      renderAll(e.target.value);
-    });
-
-    document.getElementById("refreshBtn").addEventListener("click", () => {
-      syncGoogleSheets(true);
-    });
-
-    // 深色模式與子通知開關（獨立儲存於 localStorage）
-    const darkToggle = document.getElementById("toggleDarkMode");
-    if (localStorage.getItem("tyai_dark") === "1") {
-      document.body.classList.add("dark-mode");
-      darkToggle.checked = true;
+      n.onclick = () => {
+        window.focus();
+        n.close();
+      };
+      return true;
+    } catch (e) {
+      return false;
     }
-    darkToggle.addEventListener("change", (e) => {
-      document.body.classList.toggle("dark-mode", e.target.checked);
-      localStorage.setItem("tyai_dark", e.target.checked ? "1" : "0");
+  }
+
+  async function sendTestNotification() {
+    const granted = await requestNotifyPermissionIfNeeded();
+    if (!granted) return;
+    const appTitle = appData.appTitle || "115電子甲";
+    const ok = await pushSystemNotification(
+      `🔔 ${appTitle} 通知測試成功`,
+      "您的個人通知功能已正常啟用，有新公告或定時提醒時將會自動通知您！",
+      "115ee-test"
+    );
+    showToast(ok ? "已發送系統通知，請看螢幕上方通知欄！" : "通知發送失敗，請檢查手機系統通知權限");
+  }
+
+  function checkNewBoardNotifications() {
+    const prefs = getPrefs();
+    if (!prefs.boardNotify || !appData.board || appData.board.length === 0) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+    const readSet = getReadSet();
+    let notifiedSet;
+    try {
+      notifiedSet = new Set(JSON.parse(localStorage.getItem(NOTIFIED_HASHES_KEY) || "[]"));
+    } catch (e) {
+      notifiedSet = new Set();
+    }
+
+    const newItems = appData.board.filter(item => {
+      const h = getItemHash(item);
+      return !readSet.has(h) && !notifiedSet.has(h);
     });
 
-    const newAnnToggle = document.getElementById("toggleNewAnnounce");
-    const dailyToggle = document.getElementById("toggleDailyRemind");
-    newAnnToggle.checked = localStorage.getItem("tyai_pref_ann") !== "0";
-    dailyToggle.checked = localStorage.getItem("tyai_pref_daily") !== "0";
+    if (newItems.length > 0) {
+      newItems.forEach(item => notifiedSet.add(getItemHash(item)));
+      localStorage.setItem(NOTIFIED_HASHES_KEY, JSON.stringify(Array.from(notifiedSet)));
 
-    newAnnToggle.addEventListener("change", (e) => {
-      localStorage.setItem("tyai_pref_ann", e.target.checked ? "1" : "0");
-      showToast(e.target.checked ? "已開啟新公告系統通知 ✓" : "已關閉新公告系統通知");
+      const appTitle = appData.appTitle || "115電子甲";
+      const first = newItems[0];
+      const title = newItems.length === 1
+        ? `📌 [${first.category}] 新班級公告`
+        : `📌 ${appTitle} 有 ${newItems.length} 則新公告`;
+      const body = newItems.length === 1
+        ? first.content
+        : `${first.category}：${first.content}（點擊查看全部）`;
+
+      pushSystemNotification(title, body, "115ee-board-new");
+    }
+  }
+
+  function getTomorrowEvents() {
+    const prefs = getPrefs();
+    const hiddenSet = new Set(prefs.hiddenEvents || []);
+    const now = new Date();
+    const baseToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+    const tomorrowStart = baseToday.getTime() + 24 * 60 * 60 * 1000;
+    const tomorrowEnd = baseToday.getTime() + 2 * 24 * 60 * 60 * 1000;
+
+    return (appData.calendar || []).filter(ev => {
+      if (hiddenSet.has(ev.title)) return false;
+      if (!ev.startTs || !ev.endTs) return false;
+      return ev.startTs < tomorrowEnd && ev.endTs > tomorrowStart;
+    });
+  }
+
+  async function triggerDailySummaryNotification(isPreview = false) {
+    if (isPreview) {
+      const granted = await requestNotifyPermissionIfNeeded();
+      if (!granted) return;
+    }
+    const prefs = getPrefs();
+    const tomorrowEvents = getTomorrowEvents();
+    const prefix = prefs.dailyScheduleNote || "明日班級事項提醒";
+    const appTitle = appData.appTitle || "115電子甲";
+
+    let body = "明天目前沒有排定班級事項 🎉";
+    if (tomorrowEvents.length > 0) {
+      const titles = tomorrowEvents.map(ev => `• ${ev.title}`).join("\n");
+      body = `明天共有 ${tomorrowEvents.length} 項事項：\n${titles}`;
+    }
+
+    const ok = await pushSystemNotification(`⏰ ${appTitle}｜${prefix}`, body, "115ee-daily");
+    if (isPreview) {
+      showToast(ok ? `已發送通知橫幅（明日共 ${tomorrowEvents.length} 項）` : "無法彈出橫幅，請檢查手機 Chrome 通知設定");
+    }
+  }
+
+  function checkScheduledNotification() {
+    const prefs = getPrefs();
+    if (!prefs.dailyScheduleEnabled) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    if (prefs.lastDailyNotifiedDate === todayKey) return;
+
+    const [targetH, targetM] = (prefs.dailyScheduleTime || "20:00").split(":").map(Number);
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const targetMinutes = (targetH || 0) * 60 + (targetM || 0);
+
+    if (nowMinutes >= targetMinutes) {
+      prefs.lastDailyNotifiedDate = todayKey;
+      savePrefs(prefs);
+      triggerDailySummaryNotification(false);
+    }
+  }
+
+  function toggleDrawer(open) {
+    document.getElementById("sideDrawer").classList.toggle("open", open);
+    document.getElementById("drawerBackdrop").classList.toggle("open", open);
+  }
+
+  function selectPage(page, keepDrawerOpen = false) {
+    currentPage = page;
+    ["board", "calendar", "links", "settings"].forEach(p => {
+      document.getElementById(`view-${p}`).style.display = p === page ? "block" : "none";
+      document.getElementById(`nav-${p}`).classList.toggle("active", p === page);
+    });
+    document.getElementById("pageHeaderTitle").textContent = PAGE_TITLES[page];
+    if (!keepDrawerOpen) toggleDrawer(false);
+
+    if (page === "board" && appData.board && appData.board.length > 0) {
+      setTimeout(() => autoMarkBoardAsRead(), 1200);
+    }
+    if (page === "settings") {
+      applyPrefs();
+      renderHiddenEventsManager();
+    }
+    if (page === "links") {
+      renderPersonalLinks();
+    }
+  }
+
+  function getItemHash(item) {
+    const raw = (item.category || "").trim() + "|" + (item.content || "").trim();
+    let hash = 0;
+    for (let i = 0; i < raw.length; i++) {
+      hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+      hash |= 0;
+    }
+    return "h_" + Math.abs(hash);
+  }
+
+  function getReadSet() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function saveReadSet(set) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(set)));
+  }
+
+  function updateAppBadge(count) {
+    const badge = document.getElementById("unreadBadge");
+    const menuDot = document.getElementById("menuAlertDot");
+
+    if (count > 0) {
+      badge.textContent = count;
+      badge.style.display = "inline-block";
+      menuDot.style.display = "block";
+    } else {
+      badge.textContent = "";
+      badge.style.display = "none";
+      menuDot.style.display = "none";
+    }
+
+    if ("setAppBadge" in navigator) {
+      if (count > 0) {
+        navigator.setAppBadge(count).catch(() => {});
+      } else {
+        navigator.setAppBadge(0).catch(() => {});
+        if ("clearAppBadge" in navigator) {
+          navigator.clearAppBadge().catch(() => {});
+        }
+      }
+    }
+  }
+
+  function autoMarkBoardAsRead() {
+    if (!appData.board || appData.board.length === 0) return;
+    const set = getReadSet();
+    let changed = false;
+    appData.board.forEach(item => {
+      const h = getItemHash(item);
+      if (!set.has(h)) {
+        set.add(h);
+        changed = true;
+      }
+    });
+    if (changed) {
+      saveReadSet(set);
+      updateAppBadge(0);
+      document.querySelectorAll(".card.unread").forEach(el => el.classList.remove("unread"));
+      document.querySelectorAll(".new-pill").forEach(el => {
+        el.outerHTML = '<span style="font-size:12px;color:var(--muted)">已讀</span>';
+      });
+      if (!searchQuery) {
+        document.getElementById("boardCount").textContent = `共 ${appData.board.length} 則公告`;
+      }
+    }
+  }
+
+  function linkify(text) {
+    if (!text) return "";
+    const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" onclick="event.stopPropagation()">$1</a>');
+  }
+
+  function stripHtml(html) {
+    if (!html) return "";
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n");
+    return (tmp.textContent || tmp.innerText || "").trim();
+  }
+
+  function renderAppMeta() {
+    const title = appData.appTitle || "115電子甲";
+    const sub = appData.appSubtitle || "班級事項與行程管理中心";
+    document.title = `${title}｜班級事項中心`;
+    document.getElementById("drawerTitle").textContent = `${title} 導覽選單`;
+    document.getElementById("drawerSubtitle").textContent = sub;
+    document.getElementById("drawerFooter").textContent = `${title} 班級專屬系統`;
+
+    const banner = document.getElementById("pinnedBanner");
+    if (appData.pinnedNotice && appData.pinnedNotice.trim() !== "") {
+      banner.innerHTML = `📢 置頂提醒：${linkify(appData.pinnedNotice.trim())}`;
+      banner.style.display = "block";
+    } else {
+      banner.style.display = "none";
+    }
+  }
+
+  function renderBoard() {
+    const listEl = document.getElementById("boardList");
+    const btnClear = document.getElementById("btnClearBoardSearch");
+    const readSet = getReadSet();
+    let totalUnread = 0;
+
+    const allBoard = appData.board || [];
+    allBoard.forEach(item => {
+      if (!readSet.has(getItemHash(item))) totalUnread++;
     });
 
-    dailyToggle.addEventListener("change", (e) => {
-      localStorage.setItem("tyai_pref_daily", e.target.checked ? "1" : "0");
-      showToast(e.target.checked ? "已開啟每日定時日程提醒 ✓" : "已關閉每日定時日程提醒");
+    const kw = searchQuery.toLowerCase();
+    btnClear.style.display = kw ? "inline-block" : "none";
+
+    const filtered = kw
+      ? allBoard.filter(item =>
+          (item.category || "").toLowerCase().includes(kw) ||
+          (item.content || "").toLowerCase().includes(kw) ||
+          (item.deadline || "").toLowerCase().includes(kw)
+        )
+      : allBoard;
+
+    if (allBoard.length === 0) {
+      listEl.innerHTML = '<div class="empty">目前沒有最新公告事項 🎉</div>';
+      document.getElementById("boardCount").textContent = "共 0 則公告";
+      updateAppBadge(0);
+      return;
+    }
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="empty">找不到符合「${searchQuery.replace(/</g, "&lt;")}」的公告 🔍</div>`;
+      document.getElementById("boardCount").textContent = `搜尋「${searchQuery}」：共 0 則結果`;
+      updateAppBadge(totalUnread);
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((item) => {
+      const hash = getItemHash(item);
+      const isUnread = !readSet.has(hash);
+      return `
+        <div class="card ${isUnread ? "unread" : ""}">
+          <div class="card-header">
+            <span class="tag tag-${item.category}">${item.category}</span>
+            ${isUnread ? '<span class="new-pill">NEW</span>' : '<span style="font-size:12px;color:var(--muted)">已讀</span>'}
+          </div>
+          <div class="card-body">${linkify(item.content)}</div>
+          ${item.deadline ? `<div class="card-footer">⏰ 期限：${item.deadline}</div>` : ""}
+        </div>
+      `;
+    }).join("");
+
+    if (kw) {
+      document.getElementById("boardCount").textContent = `搜尋「${searchQuery}」：找到 ${filtered.length} / ${allBoard.length} 則公告`;
+    } else {
+      document.getElementById("boardCount").textContent = totalUnread > 0
+        ? `共 ${allBoard.length} 則公告（${totalUnread} 則新公告）`
+        : `共 ${allBoard.length} 則公告`;
+    }
+    updateAppBadge(totalUnread);
+
+    checkNewBoardNotifications();
+
+    if (currentPage === "board" && totalUnread > 0) {
+      setTimeout(() => autoMarkBoardAsRead(), 1500);
+    }
+  }
+
+  function toggleEventAccordion(el) {
+    el.classList.toggle("open");
+  }
+
+  function hidePersonalEvent(event, title) {
+    event.stopPropagation();
+    const prefs = getPrefs();
+    if (!prefs.hiddenEvents.includes(title)) {
+      prefs.hiddenEvents.push(title);
+      savePrefs(prefs);
+      renderCalendar();
+      showToast("已在本機隱藏此項目（可在個人設定恢復）");
+    }
+  }
+
+  function unhidePersonalEvent(title) {
+    const prefs = getPrefs();
+    prefs.hiddenEvents = prefs.hiddenEvents.filter(t => t !== title);
+    savePrefs(prefs);
+    renderCalendar();
+    renderHiddenEventsManager();
+    showToast("已恢復顯示該行程 ✓");
+  }
+
+  function restoreAllHiddenEvents() {
+    const prefs = getPrefs();
+    prefs.hiddenEvents = [];
+    savePrefs(prefs);
+    renderCalendar();
+    renderHiddenEventsManager();
+    showToast("已恢復全部隱藏行程 ✓");
+  }
+
+  function renderHiddenEventsManager() {
+    const el = document.getElementById("hiddenEventsList");
+    const hidden = getPrefs().hiddenEvents || [];
+    if (hidden.length === 0) {
+      el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:6px 0">目前沒有隱藏任何日曆事項</div>';
+      return;
+    }
+    el.innerHTML = hidden.map(title => `
+      <div class="hidden-item-row">
+        <span style="word-break:break-word">${title}</span>
+        <button class="btn-mini" onclick="unhidePersonalEvent('${title.replace(/'/g, "\\'")}')">恢復顯示</button>
+      </div>
+    `).join("");
+  }
+
+  function renderCalendar() {
+    const calEl = document.getElementById("calendarList");
+    const calBadge = document.getElementById("calBadge");
+    const calRangeLabel = document.getElementById("calRangeLabel");
+    const btnClearCal = document.getElementById("btnClearCalSearch");
+    const prefs = getPrefs();
+    const hiddenSet = new Set(prefs.hiddenEvents || []);
+    const btnRestore = document.getElementById("btnRestoreHidden");
+
+    if (hiddenSet.size > 0) {
+      btnRestore.style.display = "inline-block";
+      btnRestore.textContent = `恢復隱藏 (${hiddenSet.size})`;
+    } else {
+      btnRestore.style.display = "none";
+    }
+
+    const kw = searchQuery.toLowerCase();
+    btnClearCal.style.display = kw ? "inline-block" : "none";
+
+    const events = (appData.calendar || []).filter(ev => {
+      if (hiddenSet.has(ev.title)) return false;
+      if (!kw) return true;
+      const desc = stripHtml(ev.description).toLowerCase();
+      return (ev.title || "").toLowerCase().includes(kw) ||
+             (ev.location || "").toLowerCase().includes(kw) ||
+             desc.includes(kw);
     });
 
-    // 啟動初始渲染
-    syncGoogleSheets(false);
+    const totalDays = Math.min(Math.max(parseInt(prefs.calendarDays, 10) || 2, 1), 30);
 
-    // ==========================================
-    // 4. OneSignal 雲端推播（防卡死＋防彈回最終版）
-    // ==========================================
-    window.isRegisteringPush = false;
-    window.oneSignalReady = false;
+    const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
+    const now = new Date();
+    const baseToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
 
-    window.bindAndSyncOneSignal = function() {
-      const toggle = document.getElementById("toggleBgPush");
+    const daysList = [];
+    for (let offset = 1; offset <= totalDays; offset++) {
+      const dayStart = new Date(baseToday.getTime() + offset * 24 * 60 * 60 * 1000);
+      const dayEnd = new Date(baseToday.getTime() + (offset + 1) * 24 * 60 * 60 * 1000);
+      const mm = String(dayStart.getMonth() + 1).padStart(2, "0");
+      const dd = String(dayStart.getDate()).padStart(2, "0");
+      const wk = weekNames[dayStart.getDay()];
+
+      const dayEvents = events.filter(ev => {
+        if (!ev.startTs || !ev.endTs) return false;
+        return ev.startTs < dayEnd.getTime() && ev.endTs > dayStart.getTime();
+      });
+
+      daysList.push({
+        offset,
+        dateLabel: `${mm}/${dd} (${wk})`,
+        isTomorrow: offset === 1,
+        events: dayEvents
+      });
+    }
+
+    const firstDay = daysList[0].dateLabel.split(" ")[0];
+    const lastDay = daysList[daysList.length - 1].dateLabel.split(" ")[0];
+    calRangeLabel.textContent = kw
+      ? `搜尋「${searchQuery}」：共 ${events.length} 項符合行程`
+      : `${firstDay} ～ ${lastDay}（點項目看說明）`;
+    calBadge.textContent = `${totalDays}天`;
+    calBadge.style.display = "inline-block";
+
+    calEl.innerHTML = daysList.map(day => `
+      <div class="day-group">
+        <div class="day-header ${day.isTomorrow ? "tomorrow" : ""}">
+          <span>📅 ${day.dateLabel}${day.isTomorrow ? " ・ 明天" : ""}</span>
+          <span class="day-badge">${day.events.length} 項</span>
+        </div>
+        ${day.events.length > 0 ? `
+          <div class="day-events">
+            ${day.events.map(ev => {
+              const cleanDesc = stripHtml(ev.description);
+              const safeTitle = ev.title.replace(/'/g, "\\'");
+              return `
+                <div class="ev-accordion ${kw ? "open" : ""}" onclick="toggleEventAccordion(this)">
+                  <div class="ev-summary">
+                    <div class="ev-summary-left">
+                      <span class="ev-time">${ev.timeLabel || "全天"}</span>
+                      <span class="ev-title">${ev.title}</span>
+                    </div>
+                    <div class="ev-actions">
+                      <button class="ev-hide-btn" title="在我的手機隱藏此項目" onclick="hidePersonalEvent(event, '${safeTitle}')">👁️</button>
+                      <span class="ev-chevron">▾</span>
+                    </div>
+                  </div>
+                  <div class="ev-details">
+                    <div class="ev-meta">
+                      ${ev.dateRange ? `<div>🗓️ 期間：${ev.dateRange}</div>` : ""}
+                      ${ev.location ? `<div>📍 地點：${ev.location}</div>` : ""}
+                    </div>
+                    <div class="ev-desc">${cleanDesc ? linkify(cleanDesc) : '<span style="color:var(--muted)">（無額外說明內容）</span>'}</div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `<div class="day-empty">${kw ? "當日無符合關鍵字的事項" : "當日無排定班級事項"}</div>`}
+      </div>
+    `).join("");
+  }
+
+  function addPersonalLink() {
+    const title = prompt("請輸入捷徑名稱（例如：學校成績查詢）：");
+    if (!title || !title.trim()) return;
+    const url = prompt("請貼上完整網址（需包含 https://）：", "https://");
+    if (!url || !url.trim() || url.trim() === "https://") return;
+    const desc = prompt("簡短備註說明（可留空）：") || "個人自訂快捷連結";
+
+    const prefs = getPrefs();
+    prefs.personalLinks.push({
+      id: "pl_" + Date.now(),
+      title: title.trim(),
+      url: url.trim(),
+      desc: desc.trim()
+    });
+    savePrefs(prefs);
+    renderPersonalLinks();
+    showToast("已新增個人專屬捷徑 ✓");
+  }
+
+  function removePersonalLink(event, id) {
+    event.preventDefault();
+    event.stopPropagation();
+    const prefs = getPrefs();
+    prefs.personalLinks = prefs.personalLinks.filter(item => item.id !== id);
+    savePrefs(prefs);
+    renderPersonalLinks();
+    showToast("已刪除該捷徑");
+  }
+
+  function renderPersonalLinks() {
+    const gridEl = document.getElementById("personalLinksGrid");
+    const links = getPrefs().personalLinks || [];
+    if (links.length === 0) {
+      gridEl.innerHTML = '<div class="card" style="color:var(--muted);font-size:13px;text-align:center;grid-column:1/-1">尚未新增個人捷徑，點擊右上方「＋ 新增連結」建立你常用的網站</div>';
+      return;
+    }
+    gridEl.innerHTML = links.map(item => `
+      <a class="link-card" href="${item.url}" target="_blank" rel="noopener">
+        <button class="del-personal-link" onclick="removePersonalLink(event, '${item.id}')">刪除</button>
+        ⭐ ${item.title}
+        <span>${item.desc || ""}</span>
+      </a>
+    `).join("");
+  }
+
+  async function loadData(manual = false) {
+    document.getElementById("updatedTime").textContent = "更新同步中...";
+    try {
+      const res = await fetch(API_URL + "?t=" + Date.now());
+      const data = await res.json();
+      if (data.status === "success") {
+        appData = data;
+        document.getElementById("updatedTime").textContent = `最後更新：${data.updatedAt}`;
+        if (data.docUrl) document.getElementById("docLinkBtn").href = data.docUrl;
+        renderAppMeta();
+        renderBoard();
+        renderCalendar();
+        checkScheduledNotification();
+        if (manual) showToast("已同步最新班級資料！");
+      }
+    } catch (err) {
+      document.getElementById("updatedTime").textContent = "連線失敗，請檢查網路或網址";
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2800);
+  }
+
+  function showInstallTip() {
+    alert("📲 安裝到手機桌面教學：\n\n• iPhone (Safari)：點下方「分享」圖示 → 選擇「加入主畫面」\n• Android (Chrome)：點右上角「⋮」選單 → 選擇「加到主畫面」\n\n加入後免重簽永久有效，並支援系統通知與未讀小紅點！");
+  }
+
+  // ================= OneSignal v16 背景推播整合（含狀態記憶與二次同步） =================
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  const osSdkScript = document.createElement("script");
+  osSdkScript.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+  osSdkScript.defer = true;
+  document.head.appendChild(osSdkScript);
+
+  function updateBgPushUI(optedIn) {
+    const toggle = document.getElementById("toggleBgPush");
+    const label = document.getElementById("bgPushStatusLabel");
+    const savedPref = localStorage.getItem(BG_PUSH_PREF_KEY) === "true";
+    const isEnabled = typeof optedIn === "boolean" ? optedIn : savedPref;
+
+    if (toggle) toggle.checked = isEnabled;
+    if (label) {
+      label.textContent = isEnabled
+        ? "雲端推播狀態：✅ 已訂閱（免開 App 也會自動收到通知）"
+        : "雲端推播狀態：⏸️ 尚未開啟（點擊右側開關訂閱）";
+    }
+  }
+
+  OneSignalDeferred.push(async function(OneSignal) {
+    updateBgPushUI();
+    try {
+      await OneSignal.init({
+        appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
+        serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/TYAI5133/push/onesignal/" },
+        allowLocalhostAsSecureOrigin: true
+      });
+      const syncCloudState = () => {
+        const realState = OneSignal.User.PushSubscription.optedIn;
+        if (typeof realState === "boolean") {
+          localStorage.setItem(BG_PUSH_PREF_KEY, String(realState));
+          updateBgPushUI(realState);
+        }
+      };
+      setTimeout(syncCloudState, 1000);
+      OneSignal.User.PushSubscription.addEventListener("change", (ev) => {
+        localStorage.setItem(BG_PUSH_PREF_KEY, String(ev.current.optedIn));
+        updateBgPushUI(ev.current.optedIn);
+      });
+    } catch (e) {
       const label = document.getElementById("bgPushStatusLabel");
-      if (!toggle || !label) return;
+      if (label) label.textContent = "雲端推播狀態：⚠️ 請先「加入主畫面」並從桌面開啟";
+    }
+  });
 
-      if (!toggle.dataset.osBound) {
-        toggle.dataset.osBound = "1";
-        toggle.addEventListener("change", async function(e) {
-          if (!window.oneSignalReady || !window.OneSignal) {
-            e.target.checked = false;
-            label.textContent = "⏳ SDK 載入中，請稍候 2 秒再試";
-            return;
-          }
-          if (e.target.checked) {
-            window.isRegisteringPush = true;
-            label.textContent = "雲端推播狀態：⏳ 正在向伺服器註冊...";
-            try {
-              await window.OneSignal.Notifications.requestPermission();
-              await window.OneSignal.User.PushSubscription.optIn();
-              showToast("背景自動推播已開啟 ✓");
-            } catch (err) {
-              e.target.checked = false;
-              label.textContent = "❌ 註冊失敗：" + (err.message || err);
-            } finally {
-              window.isRegisteringPush = false;
-              window.bindAndSyncOneSignal();
-            }
-          } else {
-            await window.OneSignal.User.PushSubscription.optOut();
-            showToast("背景自動推播已關閉");
-            window.bindAndSyncOneSignal();
-          }
-        });
-      }
-
-      if (window.isRegisteringPush || !window.oneSignalReady || !window.OneSignal) return;
-
-      const optedIn = Boolean(window.OneSignal.User.PushSubscription.optedIn);
-      const subId = window.OneSignal.User.PushSubscription.id;
-      const isSubscribed = optedIn && Boolean(subId);
-      const nextText = isSubscribed
-        ? `雲端推播狀態：✅ 已成功註冊 (ID: ${subId.slice(0, 8)}...)`
-        : "雲端推播狀態：⏸️ 尚未連線（點擊右側開關註冊）";
-
-      if (toggle.checked !== isSubscribed) toggle.checked = isSubscribed;
-      if (label.textContent !== nextText) label.textContent = nextText;
-    };
-
+  async function toggleBackgroundPush(checkbox) {
     OneSignalDeferred.push(async function(OneSignal) {
-      window.OneSignal = OneSignal;
       try {
-        await OneSignal.init({
-          appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
-          serviceWorkerPath: "TYAI5133/OneSignalSDKWorker.js",
-          serviceWorkerParam: { scope: "/TYAI5133/" },
-          allowLocalhostAsSecureOrigin: true
-        });
-        window.oneSignalReady = true;
-        window.bindAndSyncOneSignal();
-        OneSignal.User.PushSubscription.addEventListener("change", window.bindAndSyncOneSignal);
-      } catch (initErr) {
-        const label = document.getElementById("bgPushStatusLabel");
-        if (label) label.textContent = "❌ SDK 初始化失敗：" + (initErr.message || initErr);
+        if (checkbox.checked) {
+          await OneSignal.Notifications.requestPermission();
+          await OneSignal.User.PushSubscription.optIn();
+          localStorage.setItem(BG_PUSH_PREF_KEY, "true");
+          showToast("背景自動推播已開啟 ✓");
+        } else {
+          await OneSignal.User.PushSubscription.optOut();
+          localStorage.setItem(BG_PUSH_PREF_KEY, "false");
+          showToast("背景自動推播已關閉");
+        }
+        updateBgPushUI(OneSignal.User.PushSubscription.optedIn);
+      } catch (err) {
+        checkbox.checked = false;
+        localStorage.setItem(BG_PUSH_PREF_KEY, "false");
+        showToast("請先「加入主畫面」並從桌面圖示開啟 App 再開啟推播");
       }
     });
-  </script>
+  }
+
+  // 每 30 秒檢查一次定時通知時間，每 5 分鐘自動背景同步資料檢查新公告
+  setInterval(checkScheduledNotification, 30 * 1000);
+  setInterval(() => loadData(false), 5 * 60 * 1000);
+
+  applyPrefs();
+  const initialPage = getPrefs().startPage || "board";
+  if (initialPage !== "board") {
+    selectPage(initialPage);
+  }
+  renderPersonalLinks();
+  loadData();
+</script>
 </body>
 </html>
