@@ -1717,74 +1717,104 @@
     alert("📲 安裝到手機桌面教學：\n\n• iPhone (Safari)：點下方「分享」圖示 → 選擇「加入主畫面」\n• Android (Chrome)：點右上角「⋮」選單 → 選擇「加到主畫面」\n\n加入後免重簽永久有效，並支援系統通知與未讀小紅點！");
   }
 
-  // ================= OneSignal v16 背景推播整合（含狀態記憶與二次同步） =================
+  // ================= OneSignal v16 背景推播整合（無迴圈、防彈回版） =================
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   const osSdkScript = document.createElement("script");
   osSdkScript.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
   osSdkScript.defer = true;
   document.head.appendChild(osSdkScript);
 
+  window.isRegisteringPush = false;
+  window.oneSignalReady = false;
+
   function updateBgPushUI(optedIn) {
+    // 若正在向伺服器註冊中，鎖定畫面不被 applyPrefs() 洗掉
+    if (window.isRegisteringPush) return;
+
     const toggle = document.getElementById("toggleBgPush");
     const label = document.getElementById("bgPushStatusLabel");
-    const savedPref = localStorage.getItem(BG_PUSH_PREF_KEY) === "true";
-    const isEnabled = typeof optedIn === "boolean" ? optedIn : savedPref;
+    if (!toggle || !label) return;
 
-    if (toggle) toggle.checked = isEnabled;
-    if (label) {
-      label.textContent = isEnabled
-        ? "雲端推播狀態：✅ 已訂閱（免開 App 也會自動收到通知）"
-        : "雲端推播狀態：⏸️ 尚未開啟（點擊右側開關訂閱）";
+    // 優先讀取 OneSignal 真實訂閱狀態；若 SDK 尚未就緒才讀 localStorage
+    let isEnabled = localStorage.getItem(BG_PUSH_PREF_KEY) === "true";
+    let subId = "";
+    if (typeof optedIn === "boolean") {
+      isEnabled = optedIn;
+    } else if (window.oneSignalReady && window.OneSignal) {
+      subId = window.OneSignal.User.PushSubscription.id || "";
+      isEnabled = Boolean(window.OneSignal.User.PushSubscription.optedIn) && Boolean(subId);
     }
+
+    toggle.checked = isEnabled;
+    label.textContent = isEnabled
+      ? `雲端推播狀態：✅ 已訂閱${subId ? " (ID: " + subId.slice(0, 8) + "...)" : ""}`
+      : "雲端推播狀態：⏸️ 尚未開啟（點擊右側開關訂閱）";
   }
 
   OneSignalDeferred.push(async function(OneSignal) {
+    window.OneSignal = OneSignal;
     updateBgPushUI();
     try {
       await OneSignal.init({
         appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
-        serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
-        serviceWorkerParam: { scope: "/TYAI5133/push/onesignal/" },
+        serviceWorkerPath: "TYAI5133/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/TYAI5133/" },
         allowLocalhostAsSecureOrigin: true
       });
+      window.oneSignalReady = true;
+
       const syncCloudState = () => {
-        const realState = OneSignal.User.PushSubscription.optedIn;
-        if (typeof realState === "boolean") {
-          localStorage.setItem(BG_PUSH_PREF_KEY, String(realState));
-          updateBgPushUI(realState);
-        }
+        const subId = OneSignal.User.PushSubscription.id;
+        const realState = Boolean(OneSignal.User.PushSubscription.optedIn) && Boolean(subId);
+        localStorage.setItem(BG_PUSH_PREF_KEY, String(realState));
+        updateBgPushUI(realState);
       };
-      setTimeout(syncCloudState, 1000);
-      OneSignal.User.PushSubscription.addEventListener("change", (ev) => {
-        localStorage.setItem(BG_PUSH_PREF_KEY, String(ev.current.optedIn));
-        updateBgPushUI(ev.current.optedIn);
-      });
+
+      syncCloudState();
+      OneSignal.User.PushSubscription.addEventListener("change", syncCloudState);
     } catch (e) {
       const label = document.getElementById("bgPushStatusLabel");
-      if (label) label.textContent = "雲端推播狀態：⚠️ 請先「加入主畫面」並從桌面開啟";
+      if (label) label.textContent = "雲端推播狀態：⚠️ 初始化失敗（" + (e.message || "請從主畫面開啟") + "）";
     }
   });
 
   async function toggleBackgroundPush(checkbox) {
-    OneSignalDeferred.push(async function(OneSignal) {
+    if (!window.oneSignalReady || !window.OneSignal) {
+      checkbox.checked = false;
+      showToast("⏳ 推播元件載入中，請稍候 2 秒再點一次");
+      return;
+    }
+
+    const label = document.getElementById("bgPushStatusLabel");
+    if (checkbox.checked) {
+      window.isRegisteringPush = true;
+      if (label) label.textContent = "雲端推播狀態：⏳ 正在向伺服器註冊...";
       try {
-        if (checkbox.checked) {
-          await OneSignal.Notifications.requestPermission();
-          await OneSignal.User.PushSubscription.optIn();
-          localStorage.setItem(BG_PUSH_PREF_KEY, "true");
+        await window.OneSignal.Notifications.requestPermission();
+        await window.OneSignal.User.PushSubscription.optIn();
+        const subId = window.OneSignal.User.PushSubscription.id;
+        const ok = Boolean(window.OneSignal.User.PushSubscription.optedIn) && Boolean(subId);
+        localStorage.setItem(BG_PUSH_PREF_KEY, String(ok));
+        if (ok) {
           showToast("背景自動推播已開啟 ✓");
         } else {
-          await OneSignal.User.PushSubscription.optOut();
-          localStorage.setItem(BG_PUSH_PREF_KEY, "false");
-          showToast("背景自動推播已關閉");
+          checkbox.checked = false;
+          showToast("註冊未完成，請確認瀏覽器已允許通知權限");
         }
-        updateBgPushUI(OneSignal.User.PushSubscription.optedIn);
       } catch (err) {
         checkbox.checked = false;
         localStorage.setItem(BG_PUSH_PREF_KEY, "false");
-        showToast("請先「加入主畫面」並從桌面圖示開啟 App 再開啟推播");
+        showToast("註冊失敗：" + (err.message || "請從主畫面開啟 App"));
+      } finally {
+        window.isRegisteringPush = false;
+        updateBgPushUI();
       }
-    });
+    } else {
+      await window.OneSignal.User.PushSubscription.optOut();
+      localStorage.setItem(BG_PUSH_PREF_KEY, "false");
+      showToast("背景自動推播已關閉");
+      updateBgPushUI(false);
+    }
   }
 
   // 每 30 秒檢查一次定時通知時間，每 5 分鐘自動背景同步資料檢查新公告
