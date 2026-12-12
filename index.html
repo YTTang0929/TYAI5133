@@ -1774,23 +1774,27 @@ window.bindAndSyncOneSignal = function() {
     });
   }
 
-  if (window.isRegisteringPush || !window.oneSignalReady || !window.OneSignal) return;
+if (window.isRegisteringPush || !window.oneSignalReady || !window.OneSignal) return;
 
   const optedIn = Boolean(window.OneSignal.User.PushSubscription.optedIn);
   const subId = window.OneSignal.User.PushSubscription.id;
   const isSubscribed = optedIn && Boolean(subId);
-
-  toggle.checked = isSubscribed;
-  label.textContent = isSubscribed
+  const nextText = isSubscribed
     ? `雲端推播狀態：✅ 已成功註冊 (ID: ${subId.slice(0, 8)}...)`
     : "雲端推播狀態：⏸️ 尚未連線（點擊右側開關註冊）";
+
+  if (toggle.checked !== isSubscribed) toggle.checked = isSubscribed;
+  if (label.textContent !== nextText) label.textContent = nextText;
 };
 
-const osObserver = new MutationObserver(() => {
-  window.bindAndSyncOneSignal();
+let osSyncTimer = null;
+const osObserver = new MutationObserver((mutations) => {
+  const hasAddedNodes = mutations.some(m => m.addedNodes.length > 0);
+  if (!hasAddedNodes) return;
+  clearTimeout(osSyncTimer);
+  osSyncTimer = setTimeout(window.bindAndSyncOneSignal, 100);
 });
 osObserver.observe(document.body, { childList: true, subtree: true });
-
 window.OneSignalDeferred = window.OneSignalDeferred || [];
 OneSignalDeferred.push(async function(OneSignal) {
   window.OneSignal = OneSignal;
