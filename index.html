@@ -1126,6 +1126,23 @@
     return result === "granted";
   }
 
+/* 將個人每日定時提醒同步至 OneSignal 雲端標籤（免開 App 也能準時推播） */
+  function syncDailyScheduleTagsToCloud() {
+    if (!window.oneSignalReady || !window.OneSignal) return;
+    const prefs = getPrefs();
+    const isEnabled = Boolean(prefs.dailyScheduleEnabled);
+    const [hh, mm] = (prefs.dailyScheduleTime || "20:00").split(":");
+    const slotMin = Math.floor(parseInt(mm || "0", 10) / 15) * 15;
+    const slotStr = `${hh}:${slotMin < 10 ? "0" + slotMin : slotMin}`;
+
+    try {
+      window.OneSignal.User.addTags({
+        daily_enabled: isEnabled ? "1" : "0",
+        daily_slot: slotStr
+      });
+    } catch (e) {}
+  }
+
   async function handleNotifyToggle(key, enabled) {
     if (enabled) {
       const granted = await requestNotifyPermissionIfNeeded();
@@ -1138,8 +1155,16 @@
       }
     }
     setPref(key, enabled);
-    if (key === "dailyScheduleEnabled" && enabled) {
-      checkScheduledNotification();
+    if (key === "dailyScheduleEnabled") {
+      syncDailyScheduleTagsToCloud();
+      if (enabled) {
+        const bgEnabled = localStorage.getItem(BG_PUSH_PREF_KEY) === "true";
+        if (bgEnabled) {
+          showToast("已同步至雲端背景推播（完全關閉 App 也能準時收到）✓");
+        } else {
+          checkScheduledNotification();
+        }
+      }
     }
   }
 
@@ -1149,8 +1174,16 @@
     prefs.dailyScheduleNote = document.getElementById("dailyScheduleNote").value.trim() || "明日班級事項提醒";
     prefs.lastDailyNotifiedDate = "";
     savePrefs(prefs);
-    showToast(`定時提醒已設為每天 ${prefs.dailyScheduleTime} ✓`);
-    checkScheduledNotification();
+    syncDailyScheduleTagsToCloud();
+
+    const [hh, mm] = prefs.dailyScheduleTime.split(":");
+    const slotMin = Math.floor(parseInt(mm || "0", 10) / 15) * 15;
+    const slotStr = `${hh}:${slotMin < 10 ? "0" + slotMin : slotMin}`;
+    showToast(`定時提醒已設為每天 ${prefs.dailyScheduleTime}（雲端推播時段 ${slotStr}）✓`);
+
+    if (localStorage.getItem(BG_PUSH_PREF_KEY) !== "true") {
+      checkScheduledNotification();
+    }
   }
 
   async function pushSystemNotification(title, body, tag = "115ee-notify") {
@@ -1276,10 +1309,11 @@
     }
   }
 
-  function checkScheduledNotification() {
+    function checkScheduledNotification() {
     const prefs = getPrefs();
+    // 若已開啟 OneSignal 雲端背景推播，交由雲端伺服器統一準時推播，避免重複彈兩次
+    if (localStorage.getItem(BG_PUSH_PREF_KEY) === "true" && window.oneSignalReady) return;
     if (!prefs.dailyScheduleEnabled) return;
-    if (!("Notification" in window) || Notification.permission !== "granted") return;
 
     const now = new Date();
     const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -1771,6 +1805,7 @@
       };
 
       syncCloudState();
+      syncDailyScheduleTagsToCloud();
       OneSignal.User.PushSubscription.addEventListener("change", syncCloudState);
     } catch (e) {
       const label = document.getElementById("bgPushStatusLabel");
@@ -1797,6 +1832,7 @@
         localStorage.setItem(BG_PUSH_PREF_KEY, String(ok));
         if (ok) {
           showToast("背景自動推播已開啟 ✓");
+          syncDailyScheduleTagsToCloud();
         } else {
           checkbox.checked = false;
           showToast("註冊未完成，請確認瀏覽器已允許通知權限");
