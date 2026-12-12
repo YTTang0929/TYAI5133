@@ -1743,8 +1743,10 @@
   const label = document.getElementById("bgPushStatusLabel");
   try {
     await OneSignal.init({
-      appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
-      allowLocalhostAsSecureOrigin: true
+  appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
+  serviceWorkerPath: "TYAI5133/OneSignalSDKWorker.js",
+  serviceWorkerParam: { scope: "/TYAI5133/" },
+  allowLocalhostAsSecureOrigin: true
     });
     const refreshStatus = () => {
       const optedIn = OneSignal.User.PushSubscription.optedIn;
