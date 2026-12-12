@@ -1739,29 +1739,47 @@
   }
 
   OneSignalDeferred.push(async function(OneSignal) {
-    updateBgPushUI();
-    try {
-      await OneSignal.init({
-        appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
-        allowLocalhostAsSecureOrigin: true
-      });
-      const syncCloudState = () => {
-        const realState = OneSignal.User.PushSubscription.optedIn;
-        if (typeof realState === "boolean") {
-          localStorage.setItem(BG_PUSH_PREF_KEY, String(realState));
-          updateBgPushUI(realState);
+  const toggle = document.getElementById("toggleBgPush");
+  const label = document.getElementById("bgPushStatusLabel");
+  try {
+    await OneSignal.init({
+      appId: "6f7a0473-931e-496f-8b03-fa87a49edf53",
+      allowLocalhostAsSecureOrigin: true
+    });
+    const refreshStatus = () => {
+      const optedIn = OneSignal.User.PushSubscription.optedIn;
+      const subId = OneSignal.User.PushSubscription.id;
+      if (toggle) toggle.checked = Boolean(optedIn);
+      if (label) {
+        label.textContent = (optedIn && subId)
+          ? `雲端推播狀態：✅ 已成功註冊 (ID: ${subId.slice(0, 8)}...)`
+          : "雲端推播狀態：⏸️ 尚未連線（點擊右側開關註冊）";
+      }
+    };
+    refreshStatus();
+    OneSignal.User.PushSubscription.addEventListener("change", refreshStatus);
+    if (toggle) {
+      toggle.onchange = async (e) => {
+        if (e.target.checked) {
+          if (label) label.textContent = "雲端推播狀態：⏳ 正在向伺服器註冊...";
+          try {
+            await OneSignal.Notifications.requestPermission();
+            await OneSignal.User.PushSubscription.optIn();
+            refreshStatus();
+          } catch (err) {
+            e.target.checked = false;
+            if (label) label.textContent = "❌ 註冊失敗：" + (err.message || err);
+          }
+        } else {
+          await OneSignal.User.PushSubscription.optOut();
+          refreshStatus();
         }
       };
-      setTimeout(syncCloudState, 1000);
-      OneSignal.User.PushSubscription.addEventListener("change", (ev) => {
-        localStorage.setItem(BG_PUSH_PREF_KEY, String(ev.current.optedIn));
-        updateBgPushUI(ev.current.optedIn);
-      });
-    } catch (e) {
-      const label = document.getElementById("bgPushStatusLabel");
-      if (label) label.textContent = "雲端推播狀態：⚠️ 請先「加入主畫面」並從桌面開啟";
     }
-  });
+  } catch (initErr) {
+    if (label) label.textContent = "❌ SDK 初始化失敗：" + (initErr.message || initErr);
+  }
+});
 
   async function toggleBackgroundPush(checkbox) {
     OneSignalDeferred.push(async function(OneSignal) {
