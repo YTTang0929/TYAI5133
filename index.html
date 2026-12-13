@@ -691,6 +691,58 @@
     }
     .toast.show { opacity: 1; }
     .empty { text-align: center; padding: 48px 16px; color: var(--muted); font-size: 14px; }
+  /* 新日曆通知（未讀）區塊 */
+    .unread-cal-group {
+      border: 1.5px solid #3b82f6;
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.12) 0%, var(--card-bg, #161b26) 100%);
+      margin-bottom: 18px;
+    }
+    .day-header.unread-header {
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .unread-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-read-all, .btn-read-one {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .btn-read-all:hover, .btn-read-one:hover {
+      background: #1d4ed8;
+    }
+    .btn-read-one {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      padding: 3px 8px;
+    }
+    .btn-read-one:hover {
+      background: #2563eb;
+      color: #fff;
+    }
+    .unread-date-pill {
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      margin-right: 6px;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -1572,7 +1624,81 @@
       </div>
     `).join("");
   }
+  const READ_CAL_KEY = "tyai5133_read_cal_events_v1";
+    const INIT_CAL_KEY = "tyai5133_read_cal_initialized_v1";
 
+    function getCalEventKey(ev) {
+      return `${ev.title || ""}__${ev.startTs || ""}`;
+    }
+
+    function getReadCalSet() {
+      try {
+        const raw = localStorage.getItem(READ_CAL_KEY);
+        return new Set(raw ? JSON.parse(raw) : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveReadCalSet(setObj) {
+      try {
+        // 最多保留最近 300 筆已讀紀錄，避免 localStorage 膨脹
+        const arr = Array.from(setObj).slice(-300);
+        localStorage.setItem(READ_CAL_KEY, JSON.stringify(arr));
+      } catch (e) {}
+    }
+
+    function markCalEventRead(evKey) {
+      const readSet = getReadCalSet();
+      readSet.add(evKey);
+      saveReadCalSet(readSet);
+      renderCalendar();
+    }
+
+    function markAllCalEventsRead(evKeys) {
+      const readSet = getReadCalSet();
+      evKeys.forEach(k => readSet.add(k));
+      saveReadCalSet(readSet);
+      renderCalendar();
+    }
+  const READ_CAL_KEY = "tyai5133_read_cal_events_v1";
+    const INIT_CAL_KEY = "tyai5133_read_cal_initialized_v1";
+
+    function getCalEventKey(ev) {
+      return `${ev.title || ""}__${ev.startTs || ""}`;
+    }
+
+    function getReadCalSet() {
+      try {
+        const raw = localStorage.getItem(READ_CAL_KEY);
+        return new Set(raw ? JSON.parse(raw) : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveReadCalSet(setObj) {
+      try {
+        const arr = Array.from(setObj).slice(-300);
+        localStorage.setItem(READ_CAL_KEY, JSON.stringify(arr));
+      } catch (e) {}
+    }
+
+    function markCalEventRead(e, evKey) {
+      if (e) e.stopPropagation();
+      const readSet = getReadCalSet();
+      readSet.add(evKey);
+      saveReadCalSet(readSet);
+      renderCalendar();
+    }
+
+    function markAllCalEventsRead(e, evKeys) {
+      if (e) e.stopPropagation();
+      const readSet = getReadCalSet();
+      evKeys.forEach(k => readSet.add(k));
+      saveReadCalSet(readSet);
+      renderCalendar();
+    }
   function renderCalendar() {
     const calEl = document.getElementById("calendarList");
     const calBadge = document.getElementById("calBadge");
@@ -1607,7 +1733,20 @@
     const now = new Date();
     const baseToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
 
-const daysList = [];
+const readSet = getReadCalSet();
+    const isInitialized = localStorage.getItem(INIT_CAL_KEY) === "1";
+
+    // 首次更新啟用時，把目前已存在的項目設為已讀基準，之後「新加入」的才會進未讀區
+    if (!isInitialized && events.length > 0) {
+      events.forEach(ev => readSet.add(getCalEventKey(ev)));
+      saveReadCalSet(readSet);
+      localStorage.setItem(INIT_CAL_KEY, "1");
+    }
+
+    const unreadItems = [];
+    const unreadKeySet = new Set();
+    const daysList = [];
+
     // offset = 0 代表今天；totalDays = 2 時會顯示「今天」與「明天」
     for (let offset = 0; offset < totalDays; offset++) {
       const dayStart = new Date(baseToday.getTime() + offset * 24 * 60 * 60 * 1000);
@@ -1615,18 +1754,36 @@ const daysList = [];
       const mm = String(dayStart.getMonth() + 1).padStart(2, "0");
       const dd = String(dayStart.getDate()).padStart(2, "0");
       const wk = weekNames[dayStart.getDay()];
+      const dateLabel = `${mm}/${dd} (${wk})`;
 
-      const dayEvents = events.filter(ev => {
+      const rawDayEvents = events.filter(ev => {
         if (!ev.startTs || !ev.endTs) return false;
         return ev.startTs < dayEnd.getTime() && ev.endTs > dayStart.getTime();
       });
 
+      const readDayEvents = [];
+      rawDayEvents.forEach(ev => {
+        const key = getCalEventKey(ev);
+        if (!readSet.has(key)) {
+          if (!unreadKeySet.has(key)) {
+            unreadKeySet.add(key);
+            unreadItems.push({
+              ev,
+              key,
+              dateLabel: offset === 0 ? `${dateLabel} 今天` : (offset === 1 ? `${dateLabel} 明天` : dateLabel)
+            });
+          }
+        } else {
+          readDayEvents.push(ev);
+        }
+      });
+
       daysList.push({
         offset,
-        dateLabel: `${mm}/${dd} (${wk})`,
+        dateLabel,
         isToday: offset === 0,
         isTomorrow: offset === 1,
-        events: dayEvents
+        events: readDayEvents
       });
     }
 
@@ -1638,7 +1795,49 @@ const daysList = [];
     calBadge.textContent = `${totalDays}天`;
     calBadge.style.display = "inline-block";
 
-    calEl.innerHTML = daysList.map(day => `
+    // 1. 最上方「新日曆通知（未讀）」收件匣區塊（有未讀時才顯示）
+    const unreadHtml = unreadItems.length > 0 ? `
+      <div class="day-group unread-cal-group">
+        <div class="day-header unread-header">
+          <span>🆕 新日曆通知（未讀 ${unreadItems.length} 項）</span>
+          <div class="unread-actions">
+            <button class="btn-read-all" onclick='markAllCalEventsRead(event, ${JSON.stringify(unreadItems.map(i => i.key))})'>✓ 全部已讀</button>
+          </div>
+        </div>
+        <div class="day-events">
+          ${unreadItems.map(item => {
+            const ev = item.ev;
+            const cleanDesc = stripHtml(ev.description);
+            const safeKey = item.key.replace(/'/g, "\\'");
+            return `
+              <div class="ev-accordion ${kw ? "open" : ""}" onclick="toggleEventAccordion(this)">
+                <div class="ev-summary">
+                  <div class="ev-summary-left">
+                    <span class="ev-time">${ev.timeLabel || "全天"}</span>
+                    <span class="unread-date-pill">${item.dateLabel}</span>
+                    <span class="ev-title">${ev.title}</span>
+                  </div>
+                  <div class="ev-actions">
+                    <button class="btn-read-one" onclick="markCalEventRead(event, '${safeKey}')">✓ 已讀</button>
+                    <span class="ev-chevron">▾</span>
+                  </div>
+                </div>
+                <div class="ev-details">
+                  <div class="ev-meta">
+                    ${ev.dateRange ? `<div>📅 期間：${ev.dateRange}</div>` : ""}
+                    ${ev.location ? `<div>📍 地點：${ev.location}</div>` : ""}
+                  </div>
+                  <div class="ev-desc">${cleanDesc ? linkify(cleanDesc) : '<span style="color:var(--muted)">（無額外說明內容）</span>'}</div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    ` : "";
+
+    // 2. 下方「當日分類」區塊（已讀項目會自動歸位到此）
+    const daysHtml = daysList.map(day => `
       <div class="day-group">
         <div class="day-header ${day.isToday ? "tomorrow" : ""}">
           <span>📅 ${day.dateLabel}${day.isToday ? " ・ 今天" : (day.isTomorrow ? " ・ 明天" : "")}</span>
@@ -1663,7 +1862,7 @@ const daysList = [];
                   </div>
                   <div class="ev-details">
                     <div class="ev-meta">
-                      ${ev.dateRange ? `<div>🗓️ 期間：${ev.dateRange}</div>` : ""}
+                      ${ev.dateRange ? `<div>📅 期間：${ev.dateRange}</div>` : ""}
                       ${ev.location ? `<div>📍 地點：${ev.location}</div>` : ""}
                     </div>
                     <div class="ev-desc">${cleanDesc ? linkify(cleanDesc) : '<span style="color:var(--muted)">（無額外說明內容）</span>'}</div>
@@ -1675,6 +1874,8 @@ const daysList = [];
         ` : `<div class="day-empty">${kw ? "當日無符合關鍵字的事項" : "當日無排定班級事項"}</div>`}
       </div>
     `).join("");
+
+    calEl.innerHTML = unreadHtml + daysHtml;
   }
 
   function addPersonalLink() {
