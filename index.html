@@ -1624,43 +1624,7 @@
       </div>
     `).join("");
   }
-  const READ_CAL_KEY = "tyai5133_read_cal_events_v1";
-    const INIT_CAL_KEY = "tyai5133_read_cal_initialized_v1";
 
-    function getCalEventKey(ev) {
-      return `${ev.title || ""}__${ev.startTs || ""}`;
-    }
-
-    function getReadCalSet() {
-      try {
-        const raw = localStorage.getItem(READ_CAL_KEY);
-        return new Set(raw ? JSON.parse(raw) : []);
-      } catch (e) {
-        return new Set();
-      }
-    }
-
-    function saveReadCalSet(setObj) {
-      try {
-        // 最多保留最近 300 筆已讀紀錄，避免 localStorage 膨脹
-        const arr = Array.from(setObj).slice(-300);
-        localStorage.setItem(READ_CAL_KEY, JSON.stringify(arr));
-      } catch (e) {}
-    }
-
-    function markCalEventRead(evKey) {
-      const readSet = getReadCalSet();
-      readSet.add(evKey);
-      saveReadCalSet(readSet);
-      renderCalendar();
-    }
-
-    function markAllCalEventsRead(evKeys) {
-      const readSet = getReadCalSet();
-      evKeys.forEach(k => readSet.add(k));
-      saveReadCalSet(readSet);
-      renderCalendar();
-    }
   const READ_CAL_KEY = "tyai5133_read_cal_events_v1";
     const INIT_CAL_KEY = "tyai5133_read_cal_initialized_v1";
 
