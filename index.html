@@ -2357,7 +2357,7 @@ function finishWelcomeSetup() {
 
     if ("serviceWorker" in navigator) {
       try {
-        const reg = await navigator.serviceWorker.getRegistration("/TYAI5133-Beta/local-notify/") || await navigator.serviceWorker.getRegistration();
+        const reg = await navigator.serviceWorker.getRegistration("/TYAI5133/local-notify/") || await navigator.serviceWorker.getRegistration();
         if (reg && reg.showNotification) {
           await reg.showNotification(title, {
             body: body,
@@ -3286,8 +3286,8 @@ const daysHtml = daysList.map(day => `
     try {
       await OneSignal.init({
         appId: "088612d8-5e21-4ddc-82a0-8af3cdf29bbc",
-        serviceWorkerPath: "TYAI5133-Beta/OneSignalSDKWorker.js",
-        serviceWorkerParam: { scope: "/TYAI5133-Beta/" },
+        serviceWorkerPath: "TYAI5133/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/TYAI5133/" },
         allowLocalhostAsSecureOrigin: true
       });
       window.oneSignalReady = true;
