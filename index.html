@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="115電子甲 (Beta)" />
+  <meta name="apple-mobile-web-app-title" content="115電子甲" />
   <title>115電子甲｜班級事項中心</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-512.png" />
@@ -2392,7 +2392,7 @@ function finishWelcomeSetup() {
     if (!granted) return;
     const appTitle = appData.appTitle || "115電子甲";
     const ok = await pushSystemNotification(
-      `${appTitle} (Beta) 通知測試成功`,
+      `${appTitle} 通知測試成功`,
       "您的個人通知功能已正常啟用，有新公告或定時提醒時將會自動通知您！",
       "115ee-beta-test"
     );
