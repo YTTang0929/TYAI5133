@@ -2149,17 +2149,10 @@ function finishWelcomeSetup() {
     }
   }
 
-  /* 註冊 Beta 獨立虛擬路徑 sw.js，絕不干擾正式版 */
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.getRegistrations().then(regs => {
-      for (const reg of regs) {
-        if (reg.scope.endsWith("/TYAI5133/")) {
-          reg.unregister();
-        }
-      }
-      navigator.serviceWorker.register("sw.js", { scope: "/TYAI5133/local-notify/" }).catch(() => {});
-    }).catch(() => {});
-  }
+/* 註冊本機通知用 sw.js，不干擾 OneSignal */
+if ("serviceWorker" in navigator) {
+navigator.serviceWorker.register("sw.js", { scope: "/TYAI5133/local-notify/" }).catch(() => {});
+}
 
   /* 雙向同步頂部與抽屜搜尋框 */
   function handleSearchInput(val) {
