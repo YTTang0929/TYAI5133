@@ -2814,22 +2814,23 @@ function finishWelcomeSetup() {
     el.classList.toggle("open");
   }
 
-function toggleEventDone(event, encodedTitle) {
-    event.stopPropagation();
-    const title = decodeURIComponent(encodedTitle);
-    const prefs = getPrefs();
-    if (!Array.isArray(prefs.hiddenEvents)) prefs.hiddenEvents = [];
-    const idx = prefs.hiddenEvents.indexOf(title);
-    if (idx === -1) {
-      prefs.hiddenEvents.push(title);
-      showToast("已標記為完成（保留於清單中）✓");
-    } else {
-      prefs.hiddenEvents.splice(idx, 1);
-      showToast("已取消完成標記");
-    }
-    savePrefs(prefs);
-    renderCalendar();
+// 原本只存 title，改成存「標題__開始時間戳」
+function toggleEventDone(event, encodedKey) {
+  event.stopPropagation();
+  const key = decodeURIComponent(encodedKey);
+  const prefs = getPrefs();
+  if (!Array.isArray(prefs.hiddenEvents)) prefs.hiddenEvents = [];
+  const idx = prefs.hiddenEvents.indexOf(key);
+  if (idx === -1) {
+    prefs.hiddenEvents.push(key);
+    showToast("已標記為完成（保留於清單中）✓");
+  } else {
+    prefs.hiddenEvents.splice(idx, 1);
+    showToast("已取消完成標記");
   }
+  savePrefs(prefs);
+  renderCalendar();
+}
 
   function unhidePersonalEvent(encodedTitle) {
     const title = decodeURIComponent(encodedTitle);
@@ -3067,40 +3068,34 @@ function toggleEventDone(event, encodedTitle) {
       </div>
     ` : "";
 
-    const daysHtml = daysList.map(day => `
-      <div class="day-group">
-        <div class="day-header ${day.isToday ? "tomorrow" : ""}">
-          <span class="inline-icon-wrap"><i data-lucide="calendar" class="icon-sm"></i> ${escapeHtml(day.dateLabel)}${day.isToday ? " ・ 今天" : (day.isTomorrow ? " ・ 明天" : "")}</span>
-          <span class="day-badge">${day.events.length} 項</span>
+${day.events.map(ev => {
+  const cleanDesc = stripHtml(ev.description);
+  const evKey = getCalEventKey(ev); // 使用「標題__開始時間戳」作為唯一識別
+  const encodedKey = encodeURIComponent(evKey);
+  const isDone = hiddenSet.has(evKey);
+  return `
+    <div class="ev-accordion ${kw ? "open" : ""}" onclick="toggleEventAccordion(this)">
+      <div class="ev-summary">
+        <div class="ev-summary-left">
+          <span class="ev-title" style="${isDone ? "text-decoration:line-through;opacity:0.6;" : ""}">${escapeHtml(ev.title)}</span>
         </div>
-        ${day.events.length > 0 ? `
-          <div class="day-events">
-            ${day.events.map(ev => {
-              const cleanDesc = stripHtml(ev.description);
-              const encodedTitle = encodeURIComponent(ev.title || "");
-              return `
-                <div class="ev-accordion ${kw ? "open" : ""}" onclick="toggleEventAccordion(this)">
-                  <div class="ev-summary">
-                    <div class="ev-summary-left">
-                      <span class="ev-title" style="${hiddenSet.has(ev.title) ? "text-decoration:line-through;opacity:0.6;" : ""}">${escapeHtml(ev.title)}</span>
-                    </div>
-                    <div class="ev-actions">
-                      <button class="ev-hide-btn" title="${hiddenSet.has(ev.title) ? "取消已完成" : "標記為已完成"}" onclick="toggleEventDone(event, '${encodedTitle}')" style="${hiddenSet.has(ev.title) ? "background:#16a34a;color:#fff;border-color:#16a34a;" : ""}">
-                        <i data-lucide="check" class="icon-sm"></i>
-                      </button>
-                      <span class="ev-chevron"><i data-lucide="chevron-down" class="icon-sm"></i></span>
-                    </div>
-                  </div>
-                  <div class="ev-details">
-                    <div class="ev-meta">
-                      ${ev.dateRange ? `<div class="inline-icon-wrap"><i data-lucide="calendar" class="icon-sm"></i> 期間：${escapeHtml(ev.dateRange)}</div>` : ""}
-                      ${ev.location ? `<div class="inline-icon-wrap"><i data-lucide="map-pin" class="icon-sm"></i> 地點：${escapeHtml(ev.location)}</div>` : ""}
-                    </div>
-                    <div class="ev-desc">${cleanDesc ? linkify(cleanDesc) : '<span style="color:var(--muted)">（無額外說明內容）</span>'}</div>
-                  </div>
-                </div>
-              `;
-            }).join("")}
+        <div class="ev-actions">
+          <button class="ev-hide-btn" title="${isDone ? "取消已完成" : "標記為已完成"}" onclick="toggleEventDone(event, '${encodedKey}')" style="${isDone ? "background:#16a34a;color:#fff;border-color:#16a34a;" : ""}">
+            <i data-lucide="check" class="icon-sm"></i>
+          </button>
+          <span class="ev-chevron"><i data-lucide="chevron-down" class="icon-sm"></i></span>
+        </div>
+      </div>
+      <div class="ev-details">
+        <div class="ev-meta">
+          ${ev.dateRange ? `<div class="inline-icon-wrap"><i data-lucide="calendar" class="icon-sm"></i> 期間：${escapeHtml(ev.dateRange)}</div>` : ""}
+          ${ev.location ? `<div class="inline-icon-wrap"><i data-lucide="map-pin" class="icon-sm"></i> 地點：${escapeHtml(ev.location)}</div>` : ""}
+        </div>
+        <div class="ev-desc">${cleanDesc ? linkify(cleanDesc) : '<span style="color:var(--muted)">（無額外說明內容）</span>'}</div>
+      </div>
+    </div>
+  `;
+}).join("")}
           </div>
         ` : `<div class="day-empty">${kw ? "當日無符合關鍵字的事項" : "當日無排定班級事項"}</div>`}
       </div>
