@@ -1547,6 +1547,7 @@
         <div>
           <div class="setting-title"><i data-lucide="info" class="icon"></i> 程式版本資訊</div>
           <div class="setting-desc" id="settingsVersionText">版本編號：2026121912 (v2026.12.19-12)</div>
+          <div class="setting-desc" style="margin-top:4px;">開發與維護：115電子甲 張同學（YaTang）</div>
         </div>
         <button class="btn-mini" onclick="openUpdateHighlightsModal()">查看更新日誌</button>
       </div>
@@ -2919,7 +2920,7 @@ function toggleEventDone(event, encodedKey) {
 
     if (hiddenSet.size > 0) {
       btnRestore.style.display = "inline-block";
-      btnRestore.textContent = `恢復隱藏 (${hiddenSet.size})`;
+      btnRestore.textContent = `清除已完成 (${hiddenSet.size})`;
     } else {
       btnRestore.style.display = "none";
     }
