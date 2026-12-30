@@ -2153,11 +2153,11 @@ function finishWelcomeSetup() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistrations().then(regs => {
       for (const reg of regs) {
-        if (reg.scope.endsWith("/TYAI5133-Beta/")) {
+        if (reg.scope.endsWith("/TYAI5133/")) {
           reg.unregister();
         }
       }
-      navigator.serviceWorker.register("sw.js", { scope: "/TYAI5133-Beta/local-notify/" }).catch(() => {});
+      navigator.serviceWorker.register("sw.js", { scope: "/TYAI5133/local-notify/" }).catch(() => {});
     }).catch(() => {});
   }
 
@@ -2350,7 +2350,7 @@ function finishWelcomeSetup() {
     }
   }
 
-  async function pushSystemNotification(title, body, tag = "115ee-beta-notify") {
+  async function pushSystemNotification(title, body, tag = "115ee-notify") {
     if (!("Notification" in window) || Notification.permission !== "granted") {
       return false;
     }
@@ -2394,7 +2394,7 @@ function finishWelcomeSetup() {
     const ok = await pushSystemNotification(
       `${appTitle} 通知測試成功`,
       "您的個人通知功能已正常啟用，有新公告或定時提醒時將會自動通知您！",
-      "115ee-beta-test"
+      "115ee-test"
     );
     showToast(ok ? "已發送系統通知，請看螢幕上方通知欄！" : "通知發送失敗，請檢查手機系統通知權限");
   }
@@ -2430,7 +2430,7 @@ function finishWelcomeSetup() {
         ? first.content
         : `${first.category}：${first.content}（點擊查看全部）`;
 
-      pushSystemNotification(title, body, "115ee-beta-board-new");
+      pushSystemNotification(title, body, "115ee-board-new");
     }
   }
 
@@ -2467,7 +2467,7 @@ function finishWelcomeSetup() {
    body = `明天共有${tomorrowEvents.length}個事項：\n${titles}${suffix}\n請留意並做好準備！！`;
  }
 
-    const ok = await pushSystemNotification(`${appTitle}｜${prefix}`, body, "115ee-beta-daily");
+    const ok = await pushSystemNotification(`${appTitle}｜${prefix}`, body, "115ee-daily");
     if (isPreview) {
       showToast(ok ? `已發送通知橫幅（明日共 ${tomorrowEvents.length} 項）` : "無法彈出橫幅，請檢查手機 Chrome 通知設定");
     }
